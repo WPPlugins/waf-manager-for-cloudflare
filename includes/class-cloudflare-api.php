@@ -1,0 +1,183 @@
+<?php
+declare( strict_types=1 );
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Cloudflare API wrapper.
+ * Supports API Token auth and Email + Global API Key auth.
+ * PHP 8.0+ with strict types.
+ */
+class WMFC_API {
+
+	private const CF_BASE = 'https://api.cloudflare.com/client/v4/';
+
+	public function __construct(
+		private readonly string $auth_method,
+		private readonly string $api_token = '',
+		private readonly string $email = '',
+		private readonly string $api_key = '',
+	) {}
+
+	private function auth_headers(): array {
+		return match ( $this->auth_method ) {
+			'key'   => [
+				'X-Auth-Email' => $this->email,
+				'X-Auth-Key'   => $this->api_key,
+				'Content-Type' => 'application/json',
+			],
+			default => [
+				'Authorization' => 'Bearer ' . $this->api_token,
+				'Content-Type'  => 'application/json',
+			],
+		};
+	}
+
+	private function request( string $method, string $endpoint, array $body = [] ): array {
+		$args = [
+			'method'  => strtoupper( $method ),
+			'headers' => $this->auth_headers(),
+			'timeout' => 20,
+		];
+		if ( ! empty( $body ) ) {
+			$args['body'] = wp_json_encode( $body );
+		}
+		$response = wp_remote_request( self::CF_BASE . ltrim( $endpoint, '/' ), $args );
+		if ( is_wp_error( $response ) ) {
+			return [
+				'success' => false,
+				'errors'  => [ [ 'message' => $response->get_error_message() ] ],
+			];
+		}
+		$decoded = json_decode( wp_remote_retrieve_body( $response ), associative: true );
+		return is_array( $decoded ) ? $decoded : [
+			'success' => false,
+			'errors'  => [ [ 'message' => 'Invalid API response' ] ],
+		];
+	}
+
+	private function first_error( array $result ): string {
+		$msg  = $result['errors'][0]['message'] ?? 'Unknown Cloudflare API error';
+		$code = $result['errors'][0]['code'] ?? '';
+		$out  = $code ? "[{$code}] {$msg}" : $msg;
+		if ( (int) $code === 20127 ) {
+			$out .= ' — Your rule expression exceeds Cloudflare\'s 4096-character limit. Try reducing the number of entries in the Custom IP Allowlist or custom user-agent list.';
+		}
+		return $out;
+	}
+
+	public function verify_credentials(): array {
+		if ( $this->auth_method === 'key' ) {
+			$result = $this->request( 'GET', 'user' );
+			if ( empty( $result['success'] ) ) {
+				return [ 'success' => false, 'message' => $this->first_error( $result ) ];
+			}
+			$email = $result['result']['email'] ?? $this->email;
+			return [ 'success' => true, 'message' => "Authenticated as {$email}" ];
+		}
+		$result = $this->request( 'GET', 'user/tokens/verify' );
+		if ( empty( $result['success'] ) ) {
+			return [ 'success' => false, 'message' => $this->first_error( $result ) ];
+		}
+		$status = $result['result']['status'] ?? 'active';
+		return [ 'success' => true, 'message' => "Token status: {$status}" ];
+	}
+
+	public function list_zones(): array {
+		$zones = [];
+		$page  = 1;
+		do {
+			$result = $this->request( 'GET', "zones?per_page=50&page={$page}&status=active" );
+			if ( empty( $result['success'] ) ) {
+				return [ 'success' => false, 'message' => $this->first_error( $result ) ];
+			}
+				foreach ( $result['result'] as $zone ) {
+				$zones[] = [
+					'id'         => $zone['id'],
+					'name'       => $zone['name'],
+					'plan'       => $zone['plan']['name'] ?? 'Unknown',
+					'account_id' => $zone['account']['id'] ?? '',
+				];
+			}
+			$total_pages = (int) ( $result['result_info']['total_pages'] ?? 1 );
+			$page++;
+		} while ( $page <= $total_pages );
+		return [ 'success' => true, 'zones' => $zones ];
+	}
+
+	private function get_waf_ruleset( string $zone_id ): ?array {
+		$result = $this->request( 'GET', "zones/{$zone_id}/rulesets" );
+		if ( empty( $result['success'] ) || empty( $result['result'] ) ) {
+			return null;
+		}
+		foreach ( $result['result'] as $rs ) {
+			if ( ( $rs['phase'] ?? '' ) === 'http_request_firewall_custom' && ( $rs['kind'] ?? '' ) === 'zone' ) {
+				return $rs;
+			}
+		}
+		return null;
+	}
+
+	private function get_ruleset_detail( string $zone_id, string $ruleset_id ): array {
+		$result = $this->request( 'GET', "zones/{$zone_id}/rulesets/{$ruleset_id}" );
+		if ( empty( $result['success'] ) ) {
+			return [ 'success' => false, 'message' => $this->first_error( $result ) ];
+		}
+		return [ 'success' => true, 'rules' => $result['result']['rules'] ?? [] ];
+	}
+
+	public function list_rules( string $zone_id ): array {
+		$ruleset = $this->get_waf_ruleset( $zone_id );
+		if ( ! $ruleset ) {
+			return [ 'success' => true, 'rules' => [], 'ruleset_id' => null ];
+		}
+		$data = $this->get_ruleset_detail( $zone_id, $ruleset['id'] );
+		if ( empty( $data['success'] ) ) {
+			return $data;
+		}
+		return [ 'success' => true, 'rules' => $data['rules'], 'ruleset_id' => $ruleset['id'] ];
+	}
+
+	public function deploy_rules( string $zone_id, array $new_rules ): array {
+		$ruleset          = $this->get_waf_ruleset( $zone_id );
+
+		$do_request = function( array $rules ) use ( $zone_id, $ruleset ): array {
+			if ( $ruleset ) {
+				// Replace all existing rules with the new set (clean deploy).
+				return $this->request( 'PUT', "zones/{$zone_id}/rulesets/{$ruleset['id']}", [ 'rules' => $rules ] );
+			}
+			return $this->request( 'POST', "zones/{$zone_id}/rulesets", [
+				'name'  => 'WAF Custom Rules',
+				'kind'  => 'zone',
+				'phase' => 'http_request_firewall_custom',
+				'rules' => $rules,
+			] );
+		};
+
+		$result = $do_request( $new_rules );
+
+		// Error 20120: a skip phase is not authorized on this plan (e.g. Free/Pro).
+		// Strip the restricted phase and retry automatically.
+		if ( empty( $result['success'] ) && (int) ( $result['errors'][0]['code'] ?? 0 ) === 20120 ) {
+			$restricted = [ 'http_request_firewall_custom', 'http_request_sbfm' ];
+			$free_rules = array_map( function( array $rule ) use ( $restricted ) {
+				if ( ( $rule['action'] ?? '' ) === 'skip' && isset( $rule['action_parameters']['phases'] ) ) {
+					$phases = array_values( array_diff( $rule['action_parameters']['phases'], $restricted ) );
+					if ( empty( $phases ) ) {
+						unset( $rule['action_parameters']['phases'] );
+					} else {
+						$rule['action_parameters']['phases'] = $phases;
+					}
+				}
+				return $rule;
+			}, $new_rules );
+			$result = $do_request( $free_rules );
+		}
+
+		if ( empty( $result['success'] ) ) {
+			return [ 'success' => false, 'message' => $this->first_error( $result ) ];
+		}
+		$count = count( $new_rules );
+		return [ 'success' => true, 'message' => "{$count} rule(s) deployed." ];
+	}
+}
