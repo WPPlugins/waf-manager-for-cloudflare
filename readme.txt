@@ -2,9 +2,9 @@
 Contributors: ja1me4
 Tags: waf, firewall, security, cloudflare, hardening
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.22
+Stable tag: 1.0.23
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,9 @@ By default, all data is kept (safe for testing or temporary removal). To have al
 
 == Changelog ==
 
+= 1.0.23 =
+* Confirmed compatibility with WordPress 7.1.
+
 = 1.0.22 =
 * Added: Custom Allow Expressions in Rule 1. A new repeater field in the Allow Good Bots section lets you add individual Cloudflare expressions that will always skip all WAF rules. Each expression gets its own input row. Use cases include allowing specific webhook paths (starts_with(http.request.uri.path, "/surecart/webhooks")), Cloudflare service IP lists (ip.src in $services_ip_list), or any other expression the Cloudflare rules language supports. Each entry is OR'd onto Rule 1 alongside the existing bot category and user agent allowlists. Parentheses are added automatically. Expressions must be valid Cloudflare syntax — invalid expressions will cause the deploy to fail for that zone.
 
@@ -126,6 +129,9 @@ By default, all data is kept (safe for testing or temporary removal). To have al
 Full changelog at https://www.wpwafmanager.com/changelog/
 
 == Upgrade Notice ==
+
+= 1.0.23 =
+Compatibility bump for WordPress 7.1.
 
 = 1.0.22 =
 Adds Custom Allow Expressions to Rule 1 for allowing traffic the built-in allowlists don't cover.
