@@ -1,4 +1,14 @@
 <?php declare( strict_types=1 ); defined( 'ABSPATH' ) || exit; ?>
+<style>
+<?php echo file_get_contents( WPWAF_DIR . 'assets/css/admin.css' ); ?>
+/* details/summary reset */
+.cfwaf-wrap details > summary { list-style: none; }
+.cfwaf-wrap details > summary::-webkit-details-marker { display: none; }
+.cfwaf-header-meta { display: flex; flex-direction: column; gap: 2px; text-align: right; }
+.cfwaf-header-meta-updated { font-size: 11px; color: #6b7280; }
+.cfwaf-header-meta-updated a { color: #9ca3af; text-decoration: none; }
+.cfwaf-header-meta-updated a:hover { color: #fff; text-decoration: underline; }
+</style>
 <div class="cfwaf-wrap" id="cfwaf-app">
 
 	<!-- Header -->
@@ -7,7 +17,7 @@
 			<a href="https://www.wpwafmanager.com" target="_blank" rel="noopener" class="cfwaf-logo" style="text-decoration:none;">
 				<span class="dashicons dashicons-shield"></span>
 				<div>
-					<h1>WAF Manager for Cloudflare <span style="font-size:12px;font-weight:500;color:#9ca3af;letter-spacing:.3px;">v<?php echo esc_html( WMFC_VERSION ); ?></span></h1>
+					<h1>WP WAF Manager <span style="font-size:12px;font-weight:500;color:#9ca3af;letter-spacing:.3px;">v<?php echo WPWAF_VERSION; ?></span></h1>
 					<p>Visual WAF Rule Builder &amp; One-Click Deployer</p>
 				</div>
 			</a>
@@ -34,7 +44,7 @@
 				<?php if ( ! empty( $accounts ) ) : ?>
 				<!-- Saved Accounts List -->
 				<div style="margin-bottom:18px;">
-					<p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;margin:0 0 10px;">Connected Account</p>
+					<p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;margin:0 0 10px;">Saved Accounts</p>
 					<div class="cfwaf-accounts-list" id="cfwaf-accounts-list">
 						<?php foreach ( $accounts as $acc ) :
 							$is_active    = ( $acc['id'] === $active_id );
@@ -52,6 +62,9 @@
 							<span class="cfwaf-account-badge<?php echo $is_active ? ' active' : ''; ?>"><?php echo $is_active ? 'Active' : 'Inactive'; ?></span>
 							<div class="cfwaf-account-item-actions">
 								<?php if ( ! $is_constant ) : ?>
+									<?php if ( ! $is_active ) : ?>
+									<button type="button" class="cfwaf-btn-account-switch" data-account-id="<?php echo esc_attr( $acc['id'] ); ?>">Switch</button>
+									<?php endif; ?>
 									<button type="button" class="cfwaf-btn-account-edit" style="background:#3B8BD4;color:#fff;border:none;border-radius:5px;padding:4px 12px;font-size:11px;font-weight:600;cursor:pointer;" data-edit-id="<?php echo esc_attr( $acc['id'] ); ?>">Edit</button>
 									<button type="button" class="cfwaf-btn-account-delete" data-account-id="<?php echo esc_attr( $acc['id'] ); ?>">Remove</button>
 								<?php else : ?>
@@ -68,14 +81,14 @@
 				<details id="cfwaf-add-account-details"<?php echo empty( $accounts ) ? ' open' : ''; ?>>
 					<summary class="cfwaf-account-form-toggle">
 						<span class="dashicons dashicons-plus-alt2"></span>
-						<span id="cfwaf-form-title"><?php echo empty( $accounts ) ? 'Connect Cloudflare Account' : 'Change Credentials'; ?></span>
+						<span id="cfwaf-form-title"><?php echo empty( $accounts ) ? 'Connect Cloudflare Account' : 'Add Another Account'; ?></span>
 					</summary>
 
 					<div class="cfwaf-account-form">
 						<input type="hidden" id="cfwaf-editing-account-id" value="">
 
 						<div class="cfwaf-notice cfwaf-notice--info" style="margin-bottom:16px;padding:10px 14px;background:#eef6ff;border-left:3px solid #3B8BD4;border-radius:4px;font-size:12px;line-height:1.6;color:#1e3a5f;">
-							<strong>Note:</strong> Only one Cloudflare credential can be used at a time. Saving here replaces the currently connected credential.
+							<strong>Tip:</strong> You can also connect accounts via <code>wp-config.php</code> constants. No database storage, supports multiple accounts with labels. <a href="https://www.wpwafmanager.com/docs/main/general/connecting-to-cloudflare/" target="_blank" rel="noopener" style="color:#3B8BD4;text-decoration:underline;">See docs for details.</a>
 						</div>
 
 						<!-- Label row -->
@@ -172,7 +185,7 @@
 					<div class="cfwaf-step-num">3</div>
 					<div class="cfwaf-step-content">
 						<h3>Monitor &amp; Adjust</h3>
-						<p>After deploying, monitor your Cloudflare Security Events log at <strong>Security &rarr; Analytics &rarr; Events</strong>. Watch closely for false positives &mdash; legitimate traffic being blocked or challenged. If a service you need is being blocked, enable it in Rule 1 and redeploy. These rules work well for most sites with default settings, but every site is different. Use the <strong>View Zone Rules</strong> tab above to inspect what&rsquo;s live on any zone at any time.</p>
+						<p>After deploying, monitor your Cloudflare Security Events log at <strong>Security &rarr; Analytics &rarr; Events</strong>. Watch closely for false positives &mdash; legitimate traffic being blocked or challenged. If a service you need is being blocked, enable it in Rule 1 and redeploy. These rules work well for most sites with default settings, but every site is different. Use the <strong>Zone Rules</strong> tab below to inspect what&rsquo;s live on any zone at any time.</p>
 					</div>
 				</div>
 
@@ -190,6 +203,20 @@
 
 		<!-- TAB: Configure Rules -->
 		<div class="cfwaf-tab-content active" id="cfwaf-tab-rules">
+
+			<!-- Profile bar -->
+			<div class="cfwaf-profile-bar">
+				<div class="cfwaf-profile-bar__left">
+					<label class="cfwaf-profile-bar__label" for="cfwaf-profile-select">Profile</label>
+					<select id="cfwaf-profile-select" class="cfwaf-profile-bar__select"></select>
+					<button type="button" class="cfwaf-btn cfwaf-btn-sm" id="cfwaf-profile-new" title="Save current settings as a new profile">+ New Profile</button>
+					<button type="button" class="cfwaf-btn cfwaf-btn-sm cfwaf-btn-danger" id="cfwaf-profile-delete" title="Delete selected profile">Delete</button>
+				</div>
+			</div>
+			<div class="cfwaf-profile-notes-wrap">
+				<textarea id="cfwaf-profile-notes" class="cfwaf-profile-notes" rows="2" placeholder="Profile notes: describe what this profile is for, which IPs or services it allows, etc."></textarea>
+				<span class="cfwaf-profile-notes-hint">Notes are saved with the profile when you hit Save.</span>
+			</div>
 
 			<!-- RULE 1 -->
 			<div class="cfwaf-rule-card">
@@ -215,7 +242,7 @@
 							<?php
 							$cats = [
 								'Accessibility'              => 'Accessible Web Bot',
-								'Academic Research'          => 'Library of Congress, TurnItInBot, Biblioth&egrave;que nationale de France',
+								'Academic Research'          => 'Library of Congress, TurnItInBot, Bibliothèque nationale de France',
 								'Advertising & Marketing'    => 'Google Adsbot',
 								'Aggregator'                 => 'Pinterest, Indeed Jobsbot',
 								'AI Assistant'               => 'Perplexity-User, DuckAssistBot',
@@ -355,7 +382,7 @@
 						</div>
 						<div class="cfwaf-notice-api-body">
 							<span class="cfwaf-notice-api-title">Skip action is configured automatically via API.</span>
-							<p>When this rule is deployed, the plugin sets the action to Skip and configures it to bypass: All remaining custom rules, All rate limiting rules, All managed rules, All Super Bot Fight Mode Rules, Zone Lockdown, User Agent Blocking, Browser Integrity Check, Hotlink Protection, and Security Level — no manual Cloudflare dashboard setup required.</p>
+							<p>When this rule is deployed, the plugin sets the action to Skip and configures it to bypass: All remaining custom rules, All rate limiting rules, All managed rules, All Super Bot Fight Mode Rules, Zone Lockdown, User Agent Blocking, Browser Integrity Check, Hotlink Protection, and Security Level. No manual Cloudflare dashboard setup required.</p>
 						</div>
 					</div>
 
@@ -536,7 +563,7 @@
 				</div>
 			</div>
 
-			<!-- Country Picker Panel — outside accordion so it's always accessible -->
+			<!-- Country Picker Panel - outside accordion so it's always accessible -->
 			<div class="cfwaf-country-panel" id="cfwaf-country-panel" style="display:none">
 
 				<div class="cfwaf-deploy-panel-header">
@@ -843,6 +870,16 @@
 				</div>
 
 				<div id="cfwaf-deploy-ready" style="display:none">
+					<!-- Domain profile bar -->
+					<div class="cfwaf-profile-bar cfwaf-profile-bar--domains">
+						<div class="cfwaf-profile-bar__left">
+							<label class="cfwaf-profile-bar__label" for="cfwaf-domain-profile-select">Domain Profile</label>
+							<select id="cfwaf-domain-profile-select" class="cfwaf-profile-bar__select"></select>
+							<button type="button" class="cfwaf-btn cfwaf-btn-sm" id="cfwaf-domain-profile-save-current" title="Save current zone selection to this profile">Save</button>
+							<button type="button" class="cfwaf-btn cfwaf-btn-sm" id="cfwaf-domain-profile-new" title="Save current zone selection as a new profile">+ New Profile</button>
+							<button type="button" class="cfwaf-btn cfwaf-btn-sm cfwaf-btn-danger" id="cfwaf-domain-profile-delete" title="Delete selected domain profile">Delete</button>
+						</div>
+					</div>
 					<div class="cfwaf-deploy-toolbar">
 						<label class="cfwaf-check-label cfwaf-select-all-label">
 							<input type="checkbox" id="cfwaf-select-all-zones"> <strong>Select All Zones</strong>
@@ -1153,3 +1190,35 @@
 
 	</div><!-- /cfwaf-body -->
 </div><!-- /cfwaf-wrap -->
+<script>
+/* Inline cfWAF data */
+window.cfWAF = <?php
+	$saved_settings = WPWAF_Profiles::active_settings();
+	if ( empty( $saved_settings ) ) $saved_settings = WPWAF_Rule_Builder::default_settings();
+	$active     = WPWAF_Accounts::active();
+	$has_creds  = false;
+	if ( $active ) {
+		$m = $active['auth_method'] ?? 'token';
+		$has_creds = $m === 'key'
+			? ( ! empty( $active['email'] ) && ! empty( $active['api_key'] ) )
+			: ! empty( $active['api_token'] );
+	}
+	echo wp_json_encode( [
+		'ajax_url'          => admin_url( 'admin-ajax.php' ),
+		'nonce'             => wp_create_nonce( 'wpwaf_nonce' ),
+		'settings'          => $saved_settings,
+		'defaults'          => WPWAF_Rule_Builder::default_settings(),
+		'has_creds'         => $has_creds,
+		'expires_at'        => (int) ( $active['expires_at'] ?? 0 ),
+		'accounts'          => WPWAF_Accounts::for_js(),
+		'active_id'         => WPWAF_Accounts::active_id(),
+		'profiles'                 => WPWAF_Profiles::for_js(),
+		'active_profile_id'        => WPWAF_Profiles::active_id(),
+		'domain_profiles'          => WPWAF_Domain_Profiles::for_js(),
+		'active_domain_profile_id' => WPWAF_Domain_Profiles::active_id(),
+		'flares'                   => WPWAF_Zone_Flares::for_js(),
+		'flare_presets'            => WPWAF_Zone_Flares::presets(),
+	] );
+?>;
+<?php echo file_get_contents( WPWAF_DIR . 'assets/js/admin.js' ); ?>
+</script>
