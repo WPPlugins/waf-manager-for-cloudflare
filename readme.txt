@@ -1,262 +1,167 @@
-=== WP WAF Manager ===
-Contributors: nahnuplugins
-Tags: waf, firewall, cloudflare, security, turnstile
+=== WAF Manager for Cloudflare ===
+Contributors: ja1me4
+Tags: waf, firewall, security, cloudflare, hardening
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.24
+Stable tag: 1.0.24.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Manage Cloudflare from WordPress: WAF rules, DNS, bots, SSL, cache, alerts, Turnstile, IP rules and email routing across every client zone.
+Deploy five battle-tested Cloudflare WAF rules to any zone in one click, straight from WordPress. No expression language required.
 
 == Description ==
 
-**WP WAF Manager** puts your entire Cloudflare setup inside WordPress. Deploy battle-tested WAF rules in one click, manage DNS, monitor traffic, purge cache, block IPs, and set up email forwarding without ever opening the Cloudflare dashboard for day-to-day tasks.
+**This is the WordPress.org edition, and it contains the WAF Rules Builder only.**
 
-= WAF Rules Builder =
+The full version, **WP WAF Manager**, adds DNS management, zone analytics, zone controls and cache purge, bot control, SSL monitoring, Cloudflare alerts and health checks, Turnstile widget management, Page Rules migration, IP access rules, security events, email routing, and multi-account support. It is available free on [GitHub](https://github.com/jaimealnassim/wpwafmanager), or from [wpwafmanager.com](https://www.wpwafmanager.com) for automatic updates and priority support. The full version is fully compatible with this edition and runs on the same site.
 
-Deploy five pre-configured, battle-tested security rules to any Cloudflare zone in one click, based on the open-source [wafrules.com](https://wafrules.com) ruleset:
+**WAF Manager for Cloudflare** deploys a proven set of Cloudflare WAF (Web Application Firewall) custom rules to your Cloudflare zones from your WordPress admin. You choose what each rule allows, blocks or challenges with checkboxes, and the plugin writes the Cloudflare expressions and deploys them in the correct order.
 
-* **Allow Good Bots**: Whitelist Cloudflare verified bot categories (Googlebot, Bingbot, uptime monitors, payment processors) plus custom IP, user agent and Cloudflare expression allowlists
-* **Block Aggressive Crawlers**: Block SEO scrapers, exploit scanners (SQLMap, Nikto, Masscan, Nmap), and sensitive WordPress paths (xmlrpc.php, wp-config.php, install.php)
-* **Block or Challenge Web Hosts & TOR**: Block or challenge traffic from cloud hosting ASNs (DigitalOcean, Vultr, Hetzner, OVH, Contabo, and more) and TOR exit nodes
-* **Challenge Large Cloud Providers**: Managed challenge for AWS EC2, Google Cloud, and Azure traffic
-* **Challenge VPN & wp-login**: Managed challenge for NordVPN, ExpressVPN, Surfshark, and other VPN providers plus the WordPress login page
+= The five rules =
 
-Additional: live expression preview, multi-zone deployment, JSON export/import, automatic Free plan compatibility.
+Based on the open-source [wafrules.com](https://wafrules.com) ruleset:
 
-* **Rule Profiles**: save complete rule configurations under a name, with notes, and switch between them in one click (up to 10)
-* **Domain Profiles**: save groups of zones and select them all before a deploy in one click (up to 10)
+1. **Allow Good Bots** (Skip). Lets Cloudflare verified bot categories through (search engines, monitoring, feed fetchers, webhooks and more), plus backup and uptime services, your own IP allowlist, custom user agents, and custom Cloudflare expressions. It runs first so nothing below blocks legitimate traffic.
+2. **Block Aggressive Crawlers & WP Paths** (Block). Blocks scrapers and exploit scanners (SQLMap, Nikto, Masscan, Nmap), generic bot patterns, sensitive WordPress paths (xmlrpc.php, wp-config, install.php, readme.html, license.txt) and common attack patterns such as blind SQL injection and path traversal.
+3. **Block or Challenge Web Hosts / TOR**. Blocks or challenges traffic from hosting and VPS networks (DigitalOcean, Linode, Vultr, Hetzner, OVH, Contabo and more) and TOR exit nodes.
+4. **Challenge Large Providers / Country** (Managed Challenge). Challenges traffic from AWS, Google Cloud and Azure, and optionally visitors from outside the countries you select.
+5. **Challenge VPN Connections & wp-login** (Managed Challenge). Challenges known VPN providers and protects the WordPress login page.
 
-= Zones =
+Each rule can be switched on or off and fine-tuned without writing any Cloudflare syntax.
 
-Every zone in your active Cloudflare account in one list, with its plan. Tag each zone with a flare (WooCommerce, SureCart, Fluent Cart, LearnDash, Staging, Client and more, or your own label). Flares appear next to each zone in the deploy panel.
+= Builder features =
 
-= DNS Manager =
+* **Live expressions**: the Expressions tab shows the exact Cloudflare expression each rule will deploy.
+* **Custom Allow Expressions**: add your own Cloudflare rules language expressions to Rule 1 for cases the built-in allowlists don't cover, such as webhook paths or Cloudflare managed IP lists.
+* **Deploy to one zone or many**: pick any zones in your Cloudflare account and deploy to all of them at once.
+* **Zone Rules tab**: see the custom rules currently live on any zone.
+* **Free plan compatible**: when Cloudflare restricts a rule phase on your plan, the plugin removes it and retries so the deploy still succeeds.
+* **Export, import and reset**: save your configuration as a JSON file, load it on another site, or reset everything to the defaults.
 
-Full DNS record management without leaving WordPress:
+= Settings =
 
-* 21 record types: A, AAAA, CAA, CERT, CNAME, DNSKEY, DS, HTTPS, LOC, MX, NAPTR, NS, PTR, SMIMEA, SPF, SRV, SSHFP, SVCB, TLSA, TXT, URI
-* Add, edit, and delete records with type-aware form fields
-* Cloudflare proxy toggle per record, TTL control, search and filter
-
-= Zone Status =
-
-Monitor all your Cloudflare zones from one page:
-
-* 6 metrics per zone: Requests, Bandwidth, Cache Rate %, Pageviews, Threats, Cached Requests
-* Powered by the Cloudflare GraphQL Analytics API
-* Auto-sync via WP-Cron (off by default, enable in Settings)
-* Zone picker: choose exactly which zones to monitor. Starts empty, no surprise API calls on first install
-* Analytics window from last 24 hours to 30 days
-* A daily traffic sparkline on every zone card
-
-Click any zone for full analytics:
-
-* Last 24 hours, 7 days, 30 days or last calendar month, with change vs the previous period
-* Requests and bandwidth split into cached and not cached, unique visitors, page views, threats, bandwidth saved and encrypted traffic
-* Charts with hover details and a table view, plus a CSV download
-* Top countries, browsers, status codes, content types, TLS versions, threat types and IP classes
-* Top pages, hostnames, devices and cache status
-* Security events by action, Cloudflare feature, path, IP and country
-* Each section adapts to what the zone's Cloudflare plan includes and says so when data is limited
-
-= Clients & Reports =
-
-Keep a list of your clients, link each one to their sites, and send them white-label Cloudflare stats emails:
-
-* Clients with a contact name, email addresses, internal notes and their linked sites
-* Send report: pick the period, which of the client's addresses to use and a message for this email, preview it, send yourself a test, then send
-* Optional automatic monthly report per client, covering the last calendar month
-* Your agency name, logo, brand color, From name and Reply-To; the plugin is never mentioned
-* A report covers all of the client's sites, with an overview and a section per site
-* Zone Status links each site to its clients, with a Send report button
-* Visitors, page views, requests, threats stopped, cache rate and data delivered, with change against the previous period
-* Email-safe charts for daily or hourly traffic, top countries, top pages, security actions and page responses, explained in plain language
-* Monthly reports go out on the day and hour you choose (site timezone); preview with live or sample data first
-* Sections a zone's Cloudflare plan cannot provide are left out automatically
-* Send log of the last 20 emails
-
-= Zone Controls =
-
-Manage Cloudflare settings per zone from one dashboard:
-
-* **Under Attack Mode**: toggle per zone, or enable across ALL zones instantly for DDoS emergencies
-* **Development Mode**: toggle per zone
-* **Cache Purge**: purge everything, or purge by URL, hostname, prefix or cache tag (up to 100 per purge, on every plan)
-* **Smart Tiered Cache**: on or off per zone
-* **Security headers**: Cloudflare Managed Transforms to add security headers and remove the X-Powered-By header
-* Per-zone settings: SSL mode, Always Use HTTPS, Cache Level, Browser Cache TTL, Rocket Loader, Hotlink Protection, Email Obfuscation
-* Settings load one at a time through Cloudflare's per-setting API, ready for the retirement of the bulk settings endpoint on March 31, 2027
-
-= Bot Control =
-
-Manage bot settings for every zone from one screen:
-
-* AI crawler policy for search crawlers, assistants and agents, and training crawlers: allow, block on pages with ads, or block everywhere (training can also be disallowed in robots.txt)
-* Managed robots.txt and syncing your AI choices into robots.txt
-* Crawler trap for AI scrapers that ignore your rules
-* Bot Fight Mode on Free zones; Super Bot Fight Mode options on Pro and above, including Optimize for WordPress
-* Apply one policy to many zones at once, with per-zone results; settings a plan does not support are skipped
-
-Note: Bot Fight Mode cannot be skipped by custom rules, so it can challenge uptime monitors, payment webhooks, XML-RPC and server-to-server REST calls.
-
-= SSL & Insights =
-
-Check certificates and HTTPS across every zone, plus Cloudflare's own security scan:
-
-* Certificate expiry and status per zone (Universal, Advanced and custom certificates)
-* HTTPS settings at a glance: SSL mode, Always Use HTTPS, Automatic HTTPS Rewrites, Minimum TLS, TLS 1.3 and HSTS
-* Plain-language warnings, such as Flexible SSL or TLS 1.0 still allowed
-* One-click fixes for safe settings: Always Use HTTPS, Automatic HTTPS Rewrites, Minimum TLS 1.2
-* Security Insights: list, filter, dismiss and restore Cloudflare's account scan findings
-
-= IP Access Rules =
-
-Account-level IP rules that apply instantly across all zones:
-
-* Target types: IP address, IP range (CIDR), Country code, ASN
-* Actions: Allow, Block, Managed Challenge, JS Challenge
-* Works with multiple accounts
-* Blocking by country needs a Cloudflare Enterprise plan; the form warns before you save
-
-= Security Events =
-
-View recent Cloudflare firewall events per zone:
-
-* Powered by the Cloudflare GraphQL Analytics API
-* Filter by action (Block, Challenge, Allow, Skip…)
-* Time range from 1 hour to 7 days, up to 500 events
-* Requires Cloudflare Pro plan or higher
-
-= Alerts & Health =
-
-Cloudflare notifications and origin monitoring without leaving WordPress:
-
-* Alerts: list, turn on or off and delete Cloudflare notification policies on any account your token can see
-* One-click presets for WordPress sites: HTTP DDoS attack, Universal SSL certificate events, Health Check status and Security Insights (only types available on your account are offered)
-* Deliver alerts by email or webhook (Slack, Teams or your own endpoint), and add webhook destinations
-* Health Checks (Pro plan and above): monitor your origin from Cloudflare's network with status, failure reason, pause/resume, edit and delete
-* "Alert me" on any health check sets up a status alert for it
-
-= Turnstile =
-
-Create and manage Cloudflare Turnstile widgets for every client site:
-
-* Create, edit, rotate and delete widgets in any Cloudflare account; usage shown against the Free plan limits (20 widgets, 10 hostnames each)
-* Copy a widget's site key and secret key to paste into the client site's Turnstile settings
-* Rotating a secret shows the new key, and the old key keeps working for 2 hours while client sites are updated
-* Secret keys are never stored by the plugin; they are read from Cloudflare only when you ask to see them
-
-= Page Rules Migration =
-
-Cloudflare has deprecated Page Rules. Scan all your zones to see every Page Rule and the modern replacement for each setting:
-
-* Forwarding URL rules migrate to Single Redirects in one click
-* Cache Everything and Bypass cache rules migrate to Cache Rules in one click
-* Preview the new rule before it is created; new rules are added after your existing ones and nothing is deleted
-* Turn the old Page Rule off once the new rule works, and back on at any time
-
-= Email Routing =
-
-Manage Cloudflare Email Routing (free on all plans) without leaving WordPress:
-
-* Enable or disable Email Routing per zone
-* Add destination addresses and trigger Cloudflare verification emails
-* Set specific forwarding rules (e.g. contact@yourdomain.com → you@gmail.com)
-* Configure the Catch-All rule to forward all unmatched email to one inbox, with on/off toggle
-* Sync button to refresh data after making changes
-
-= Plugin Settings =
-
-* Admin Bar Quick Purge: zone picker, instant AJAX purge or navigate to Zone Controls
-* Zone analytics auto-sync interval and default time range
-* Access control: minimum role picker (Administrator recommended)
-* User access: choose exactly which administrators can see the plugin; everyone else sees no menu, widget, admin bar button or plugin listing
-* Menu visibility: hide Security Events, Email Routing, or the dashboard widget
-* Keep data on uninstall toggle (on by default)
-* Test Connection: verify API credentials instantly
-
-= Multi-Account Support =
-
-* Connect multiple Cloudflare accounts (API Token or Email + Global API Key)
-* Switch accounts instantly with labels
-* Configurable credential expiry
-
-= WordPress Dashboard Widget =
-
-A quick-glance card on the WP dashboard: account name, zones monitored, sync status, last sync time, and quick links. Toggle off in Settings if not needed.
+* Minimum role that can use the plugin (Administrator recommended)
+* Allowlist of specific administrators who can access the plugin
+* Keep or delete plugin data on uninstall (kept by default)
+* Test Connection to check your Cloudflare credentials
 
 = Requirements =
 
 * WordPress 6.0 or later
 * PHP 8.0 or later
 * A Cloudflare account with at least one active zone
-* API Token with: Zone → Zone WAF → Edit, Zone → Zone → Read, Zone → DNS → Edit (or Read for view-only DNS)
-* Zone → Zone Settings → Edit and Zone → Cache Purge → Purge (for Zone Controls and the admin bar purge)
-* Zone → Analytics → Read (for Zone Status and Security Events)
-* Account → Account Firewall Access Rules → Edit (for IP Access Rules)
-* Account → Email Routing Addresses → Edit and Zone → Email Routing Rules → Edit (for Email Routing)
-* Zone → Managed Headers → Edit (for security headers in Zone Controls)
-* Zone → Bot Management → Edit (for Bot Control)
-* Zone → SSL and Certificates → Read, and Account → Security Center Insights → Read or Edit (for SSL & Insights)
-* Account → Notifications → Edit and Zone → Health Checks → Edit (for Alerts & Health)
-* Account → Turnstile → Edit (for Turnstile)
-* Zone → Page Rules → Edit, Zone → Single Redirect → Edit and Zone → Cache Rules → Edit (for Page Rules migration)
-* Security Events and Health Checks require a Cloudflare Pro plan or higher zone
+* An API Token with Zone > WAF > Edit and Zone > Zone > Read, or your account email and Global API Key
+
+= External services =
+
+This plugin connects to the Cloudflare API to read your zones and to create, read, and deploy WAF rules on your behalf. This service is required for the plugin to function: without a Cloudflare account and API credentials, the plugin has nothing to manage.
+
+Requests are sent to the Cloudflare API at `https://api.cloudflare.com` only from your WordPress admin, and only when you take an action that requires it: verifying credentials, testing the connection, listing your zones, listing existing rules, or deploying rules.
+
+The data sent consists of the Cloudflare credentials you enter (an API Token, or an account email plus Global API Key), the zone IDs you select, and the WAF rule definitions you build in the plugin. No data about your site's visitors and no personal data about your WordPress users is sent. The plugin does not send data to any other third-party service.
+
+Cloudflare is a third-party service operated by Cloudflare, Inc. By using this plugin to connect to Cloudflare, you are subject to their terms and policies:
+
+* Terms of Service: https://www.cloudflare.com/terms/
+* Privacy Policy: https://www.cloudflare.com/privacypolicy/
+
+= Trademarks =
+
+This plugin is independent and is not affiliated with, endorsed by, or sponsored by Cloudflare, Inc. Cloudflare is a registered trademark of Cloudflare, Inc., referenced here only to describe what this plugin is compatible with. No endorsement or affiliation is implied.
 
 == Installation ==
 
-1. Upload the `wpwafmanager` folder to `/wp-content/plugins/` or install via Plugins → Add New → Upload Plugin
-2. Activate via Plugins → Installed Plugins
-3. Navigate to **WAF Manager** in the admin sidebar
-4. Enter your Cloudflare API Token and click **Verify & Save**
-5. Optionally go to **WAF Manager → License** and enter your Pro license key for automatic updates
+1. In WordPress, go to Plugins > Add New, search for "WAF Manager for Cloudflare", then install and activate it.
+2. Open **WAF Manager** in the admin sidebar.
+3. Enter your Cloudflare API Token and click **Verify & Save**.
+4. Review the five rules, click **Save Settings**, then **Deploy Rules to Your Sites** and choose your zones.
 
-= Creating Your API Token =
+= Creating your API Token =
 
-1. Visit [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
-2. Click Create Token and use the "Edit zone DNS" template as a starting point
-3. Add the permissions listed under Requirements for the features you use. Each feature only needs its own permissions.
-4. Set Zone Resources to "All zones" (or specify zones)
-5. Copy the token into the plugin and click Verify & Save
+1. Visit [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens).
+2. Click Create Token and start from a Custom Token.
+3. Add permissions: Zone > WAF > Edit and Zone > Zone > Read.
+4. Set Zone Resources to "All zones", or to the zones you want to manage.
+5. Copy the token into the plugin and click Verify & Save.
 
 == Frequently Asked Questions ==
 
+= Will deploying replace rules I already created in Cloudflare? =
+
+Yes. Deploying replaces all existing custom WAF rules on each zone you select with the five rules from this plugin. If you have custom rules of your own, open the Zone Rules tab to review what is live first, and recreate anything you need, for example as a Custom Allow Expression. Managed rules, rate limiting rules and other Cloudflare settings are not changed.
+
 = Does this work on Cloudflare Free plans? =
 
-Yes. Every screen works on Free plans. Security Events and Health Checks need a Pro plan or higher, Super Bot Fight Mode options need Pro or higher, and blocking a whole country with IP Access Rules needs Enterprise.
+Yes. When Cloudflare restricts a rule phase on your plan, the plugin removes it and retries so the deploy still succeeds.
 
-= Does this replace the Cloudflare dashboard? =
+= Do I need to know the Cloudflare expression language? =
 
-No. It handles the most common day-to-day tasks. Advanced configuration (Workers, Pages, R2, Bulk Redirects, etc.) still requires the Cloudflare dashboard. For Email Routing, the plugin adds destination addresses and sends the verification email, but the address owner still clicks the link Cloudflare sends before forwarding starts.
+No. Every rule is built from checkboxes, and the plugin writes the expressions for you. You can review them on the Expressions tab before deploying.
 
-= Is my API key stored securely? =
+= A service I use is being blocked. What do I do? =
 
-Credentials are encrypted at rest with libsodium using a key derived from your site's AUTH_KEY, stored with autoload=false, and never sent to the browser. You can also define them as constants in wp-config.php so they never touch the database. Use an API Token with minimum required permissions rather than your Global API Key.
+In Cloudflare, check Security > Analytics > Events to see which rule blocked it. Then allow it in Rule 1, either by ticking its bot category or service, or by adding its IP address, user agent or a Custom Allow Expression, and deploy again.
 
-= Can I manage multiple client sites? =
+= Is my API token stored securely? =
 
-Yes. Use the multi-account feature to connect each client's Cloudflare account and switch between them from the WAF Rules page. Rule Profiles, Domain Profiles and zone flares make it quick to deploy the right rules to the right group of sites.
+Credentials are encrypted at rest using libsodium (`sodium_crypto_secretbox`), with a key derived from your site's `AUTH_KEY` salt, so the key is unique to your site and is never stored in the database. Credentials are saved with autoload disabled and are never sent back to the browser. Use a scoped API Token with only the permissions listed above rather than your Global API Key.
+
+= Can I keep my credentials out of the database? =
+
+Yes. Define them in `wp-config.php` and the plugin uses them read-only:
+
+`define( 'WPWAF_API_TOKEN', 'your-cloudflare-api-token' );`
+
+Or, with a Global API Key:
+
+`define( 'WPWAF_API_EMAIL', 'you@example.com' );`
+`define( 'WPWAF_API_KEY', 'your-global-api-key' );`
 
 = What happens when I delete the plugin? =
 
-By default, all data is kept (safe for testing or temporary removal). To have all plugin data removed on delete, go to Settings and disable "Keep data on uninstall" before deleting.
+By default all plugin data is kept, which is safe for testing or temporary removal. To remove everything on delete, turn off "Keep data on uninstall" in Settings before deleting the plugin.
 
-= What is the difference between free and Pro? =
+== Screenshots ==
 
-The free version on GitHub is fully featured. Pro at [wpwafmanager.com](https://wpwafmanager.com) is available as a one-time purchase. It adds automatic plugin updates directly in your WP admin and priority support.
-
-= Why are zones blank on first install? =
-
-Zone Status starts with no zones selected and auto-sync off. This prevents surprise API calls to Cloudflare on first activation. Pick your zones under Zones to Sync on the Zone Status page, then turn on auto-sync in Settings when ready.
+1. Rule 1 (Allow Good Bots): allowlist IP addresses and CIDR ranges, custom user agents, and your own Custom Allow Expressions in the Cloudflare rules language.
+2. Rule 2 (Block Aggressive Crawlers & WP Paths): block scrapers, exploit scanners, and sensitive WordPress paths with checkboxes.
+3. Rules 3 and 4: block or challenge web hosting networks and TOR exit nodes, and challenge the large cloud providers.
+4. Rule 5 (Challenge VPN Connections & wp-login): managed challenge for known VPN providers and the WordPress login page.
 
 == Changelog ==
 
-Full changelog at https://www.wpwafmanager.com/changelog/
+= 1.0.24.1 =
+* Fixed: a release packaging error. The 1.0.23 download from WordPress.org contained files from a different plugin, which caused a fatal error ("Class WMFC_Admin not found") on activation or update. This release restores the correct files.
+* Improved: if the plugin's files are ever incomplete, it now pauses itself and shows an admin notice instead of stopping the whole site.
+* Improved: the deploy screen now states that deploying replaces the existing custom WAF rules on the selected zones.
+* Updated the readme.
+
+= 1.0.24 =
+* Fixed: the plugin now loads on PHP 8.0, the stated minimum. One class used a PHP 8.1 feature.
+* Security: Cloudflare API tokens and keys are no longer sent back to the browser after saving or removing credentials. The browser only receives the account label and status.
+* Security: zone and rule IDs are validated before they are used in a Cloudflare API request, and request paths that could point to a different endpoint are refused.
+* Fixed: the WAF Rules header no longer extends past the right edge of the page, which caused a horizontal scrollbar on laptop screens.
+* Fixed: mobile styles now apply on every screen. Each page's own styles were overriding them.
+* Fixed: bot category labels with "CF:" tags no longer overflow the screen on phones.
+* Fixed: the Academic Research bot category now displays "Bibliothèque" correctly.
+* Improved: consistent page width and gutters on all screens, with a wider WAF Rules layout on large monitors and a narrower reading width for Settings and About.
+* Improved: the WAF Rules tabs fade at the right edge on small screens to show more tabs can be scrolled into view.
+* Improved: clearer wording in labels and messages.
+
+= 1.0.23 =
+* Confirmed compatibility with WordPress 7.1.
+
+= 1.0.22 =
+* Added: Custom Allow Expressions in Rule 1. Add individual Cloudflare expressions that always skip all WAF rules, one per row, for example a webhook path (starts_with(http.request.uri.path, "/surecart/webhooks")) or a Cloudflare managed IP list (ip.src in $services_ip_list). Each entry is added to Rule 1 as an OR condition, and parentheses are added automatically. Expressions must be valid Cloudflare syntax, or the deploy fails for that zone.
+
+= 1.0.21 =
+* Initial WordPress.org release.
 
 == Upgrade Notice ==
 
-= 1.0.0 =
-Initial release. If upgrading from the cloudflare-waf-manager plugin, deactivate and delete it first. Both plugins cannot run simultaneously.
+= 1.0.24.1 =
+Important: fixes a fatal error caused by incorrect files in the 1.0.23 download. Update now.
+
+= 1.0.24 =
+Fixes loading on PHP 8.0, stops credentials being sent to the browser, and improves layout on laptops, large monitors and phones.

@@ -1,6 +1,6 @@
 <?php
 /**
- * Uninstall handler for WP WAF Manager.
+ * Uninstall handler for WAF Manager for Cloudflare.
  *
  * WordPress calls this file automatically when the plugin is deleted via
  * Plugins → Delete. It only runs on delete, not on deactivation.
@@ -10,14 +10,14 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-// Load just enough to read the setting - no full plugin bootstrap needed.
-$settings = get_option( 'wpwaf_plugin_settings', [] );
+// Load just enough to read the setting — no full plugin bootstrap needed.
+$settings = get_option( 'wmfc_plugin_settings', [] );
 $keep     = isset( $settings['keep_data_on_uninstall'] )
     ? (bool) $settings['keep_data_on_uninstall']
     : true; // default: keep data, fail-safe
 
 if ( $keep ) {
-    // User chose to keep data - do nothing.
+    // User chose to keep data — do nothing.
     return;
 }
 
@@ -25,57 +25,22 @@ if ( $keep ) {
 
 $options_to_delete = [
     // Accounts & credentials
-    'wpwaf_accounts',
-    'wpwaf_active_account',
+    'wmfc_accounts',
+    'wmfc_active_account',
 
     // WAF rule settings
-    'wpwaf_rule_settings',
+    'wmfc_rule_settings',
 
-    // Zone analytics
-    'wpwaf_zone_status_settings',
-    'wpwaf_zone_status_cache',
-
-    // Rule profiles, domain profiles, zone flares and user access
-    'wpwaf_profiles',
-    'wpwaf_active_profile',
-    'wpwaf_domain_profiles',
-    'wpwaf_active_domain_profile',
-    'wpwaf_zone_flares',
-    'wpwaf_allowed_user_ids',
-
-    // SSL & Insights scan results
-    'wpwaf_si_scan_cache',
-
-    // Client Reports
-    'wpwaf_report_branding',
-    'wpwaf_clients',
-    'wpwaf_report_log',
+    // User access allowlist
+    'wmfc_allowed_user_ids',
 
     // Plugin-wide settings (must be last so the keep flag is gone)
-    'wpwaf_plugin_settings',
-
-    // Legacy keys (from old cloudflare-waf-manager slug, if migration ran)
-    'cf_waf_accounts',
-    'cf_waf_active_account',
-    'cf_waf_rule_settings',
-    'cf_waf_zone_status_settings',
-    'cf_waf_zone_status_cache',
+    'wmfc_plugin_settings',
 ];
 
 foreach ( $options_to_delete as $option ) {
     delete_option( $option );
 }
-
-// Remove the WP-Cron scheduled event.
-wp_clear_scheduled_hook( 'wpwaf_reports_cron' );
-$ts = wp_next_scheduled( 'wpwaf_zone_status_sync' );
-if ( $ts ) {
-    wp_unschedule_event( $ts, 'wpwaf_zone_status_sync' );
-}
-
-// Remove the SureCart licensing transient cache if present.
-$sc_transient = 'surecart_' . md5( 'wpwafmanager' ) . '_version_info';
-delete_transient( $sc_transient );
 
 // Multisite: remove options from every sub-site.
 if ( is_multisite() ) {

@@ -7,9 +7,9 @@ defined( 'ABSPATH' ) || exit;
  * Plugin-wide settings manager.
  * Stored as a single wp_options entry with autoload=false.
  */
-class WPWAF_Settings {
+class WMFC_Settings {
 
-	private const OPTION = 'wpwaf_plugin_settings';
+	private const OPTION = 'wmfc_plugin_settings';
 
 	/** In-request cache to avoid repeated get_option calls. */
 	private static ?array $cache = null;
@@ -17,30 +17,10 @@ class WPWAF_Settings {
 	/** Default values for every setting. */
 	public static function defaults(): array {
 		return [
-			// Admin bar
-			'admin_bar_enabled'   => true,
-			'admin_bar_zone_id'   => '',
-			'admin_bar_zone_name' => '',
-			'admin_bar_purge_all' => true,   // true = purge everything, false = go to Zone Controls
-
-			// Zone analytics
-			'analytics_auto_sync' => false,
-			'analytics_interval'  => 3600,   // seconds
-			'analytics_days'      => 7,
-
 			// Access
-			'required_capability' => 'manage_options',
+			'minimum_role'           => 'administrator',
 
-			// Menu visibility
-			'hide_security_events'  => false,
-			'dashboard_widget'      => true,
-			'hide_email_routing'    => false,
-			'hide_reports'          => false,
-			'hide_bots'             => false,
-			'hide_ssl_insights'     => false,
-			'hide_alerts'           => false,
-			'hide_turnstile'        => false,
-			'hide_page_rules'       => false,
+			// Uninstall
 			'keep_data_on_uninstall' => true,
 		];
 	}
@@ -77,25 +57,9 @@ class WPWAF_Settings {
 	/** Validate and save incoming settings array. Returns sanitised array. */
 	public static function save( array $raw ): array {
 		$s = [
-			'admin_bar_enabled'    => (bool) ( $raw['admin_bar_enabled']    ?? true ),
-			'admin_bar_zone_id'    => sanitize_text_field( $raw['admin_bar_zone_id']   ?? '' ),
-			'admin_bar_zone_name'  => sanitize_text_field( $raw['admin_bar_zone_name'] ?? '' ),
-			'admin_bar_purge_all'  => (bool) ( $raw['admin_bar_purge_all']  ?? true ),
-			'analytics_auto_sync'  => (bool) ( $raw['analytics_auto_sync']  ?? false ),
-			'analytics_interval'   => max( 300, (int) ( $raw['analytics_interval'] ?? 3600 ) ),
-			'analytics_days'       => max( 1, min( 30, (int) ( $raw['analytics_days'] ?? 7 ) ) ),
 			'minimum_role'         => in_array( $raw['minimum_role'] ?? '', [ 'administrator', 'editor', 'author', 'contributor', 'subscriber' ], true )
 				? sanitize_text_field( $raw['minimum_role'] )
 				: 'administrator',
-			'hide_security_events'  => (bool) ( $raw['hide_security_events']  ?? false ),
-			'dashboard_widget'      => (bool) ( $raw['dashboard_widget']      ?? true ),
-			'hide_email_routing'    => (bool) ( $raw['hide_email_routing']    ?? false ),
-			'hide_reports'          => (bool) ( $raw['hide_reports']          ?? false ),
-			'hide_bots'             => (bool) ( $raw['hide_bots']             ?? false ),
-			'hide_ssl_insights'     => (bool) ( $raw['hide_ssl_insights']     ?? false ),
-			'hide_alerts'           => (bool) ( $raw['hide_alerts']           ?? false ),
-			'hide_turnstile'        => (bool) ( $raw['hide_turnstile']        ?? false ),
-			'hide_page_rules'       => (bool) ( $raw['hide_page_rules']       ?? false ),
 			'keep_data_on_uninstall' => (bool) ( $raw['keep_data_on_uninstall'] ?? true ),
 		];
 		update_option( self::OPTION, $s, false );

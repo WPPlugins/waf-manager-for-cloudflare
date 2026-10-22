@@ -1,107 +1,68 @@
 /**
- * WP WAF Manager - Shared page frame
+ * WAF Manager for Cloudflare - Shared page frame
  *
- * Gives every plugin screen the same width, gutters and left edge so moving
- * between pages feels like one app, on laptops, large monitors and phones.
+ * Gives every plugin screen the same width, gutters and left edge, on
+ * laptops, large monitors and phones.
  *
- * Selectors are scoped to body.wpwaf-admin (added on plugin pages only) so
- * they outrank the inline <style> block each page prints in its body.
+ * Selectors are scoped to body.wmfc-admin (added on plugin pages only) so
+ * they outrank each page's own stylesheet.
  */
 
-body.wpwaf-admin {
-	--wpwaf-gutter: 20px;          /* space between the WP content edge and our content */
-	--wpwaf-wp-pad: 20px;          /* WordPress #wpcontent left padding at this width   */
-	--wpwaf-max: 1400px;           /* data screens: tables, grids, dashboards           */
-	--wpwaf-max-narrow: 960px;     /* form and reading screens                          */
+body.wmfc-admin {
+	--wmfc-gutter: 20px;          /* space between the WP content edge and our content */
+	--wmfc-wp-pad: 20px;          /* WordPress #wpcontent left padding at this width   */
+	--wmfc-max: 1400px;           /* WAF Rules screen                                  */
+	--wmfc-max-narrow: 960px;     /* Settings and About                                */
 }
 
 /* ── Page wrappers ───────────────────────────────────────────────────────── */
-body.wpwaf-admin .cfwaf-dns-wrap,
-body.wpwaf-admin .cfwaf-zs-wrap,
-body.wpwaf-admin .cfwaf-ip-wrap,
-body.wpwaf-admin .cfwaf-zc-wrap,
-body.wpwaf-admin .cfwaf-se-wrap,
-body.wpwaf-admin .wpwaf-er-wrap,
-body.wpwaf-admin .cfwaf-zn-wrap,
-body.wpwaf-admin .wpwaf-rp-wrap,
-body.wpwaf-admin .wpwaf-bt-wrap,
-body.wpwaf-admin .wpwaf-si-wrap,
-body.wpwaf-admin .wpwaf-al-wrap,
-body.wpwaf-admin .wpwaf-ts-wrap,
-body.wpwaf-admin .wpwaf-pr-wrap,
-body.wpwaf-admin .wpwaf-st-wrap,
-body.wpwaf-admin .wpwaf-about-wrap {
+body.wmfc-admin .wpwaf-st-wrap,
+body.wmfc-admin .wpwaf-about-wrap {
 	box-sizing: border-box;
 	width: 100%;
-	max-width: var(--wpwaf-max);
+	max-width: var(--wmfc-max-narrow);
 	margin: 0;
-	padding: 24px var(--wpwaf-gutter) 48px;
-}
-body.wpwaf-admin .wpwaf-st-wrap,
-body.wpwaf-admin .wpwaf-about-wrap {
-	max-width: var(--wpwaf-max-narrow);
+	padding: 24px var(--wmfc-gutter) 48px;
 }
 
 /* ── WAF Rules (main) page ───────────────────────────────────────────────
    The black banner runs edge to edge across the content area; the content
-   inside it and the page body below share the same left edge and max width
-   as every other screen. */
-body.wpwaf-admin .cfwaf-wrap { max-width: none; }
-body.wpwaf-admin .cfwaf-header {
-	margin: 0 0 0 calc(var(--wpwaf-wp-pad) * -1);
-	padding: 0 var(--wpwaf-gutter) 0 calc(var(--wpwaf-wp-pad) + var(--wpwaf-gutter));
+   inside it and the page body below share the same left edge and max width. */
+body.wmfc-admin .cfwaf-wrap { max-width: none; }
+body.wmfc-admin .cfwaf-header {
+	margin: 0 0 0 calc(var(--wmfc-wp-pad) * -1);
+	padding: 0 var(--wmfc-gutter) 0 calc(var(--wmfc-wp-pad) + var(--wmfc-gutter));
 }
-body.wpwaf-admin .cfwaf-header-inner {
-	max-width: calc(var(--wpwaf-max) - var(--wpwaf-gutter) * 2);
+body.wmfc-admin .cfwaf-header-inner {
+	max-width: calc(var(--wmfc-max) - var(--wmfc-gutter) * 2);
 	gap: 16px;
 }
-body.wpwaf-admin .cfwaf-body {
+body.wmfc-admin .cfwaf-body {
 	box-sizing: border-box;
-	max-width: var(--wpwaf-max);
-	padding: 24px var(--wpwaf-gutter) 60px;
+	max-width: var(--wmfc-max);
+	padding: 24px var(--wmfc-gutter) 60px;
 }
 
 /* ── Form controls never push past their container ───────────────────────── */
-body.wpwaf-admin #wpbody-content select { max-width: 100%; }
-body.wpwaf-admin .cfwaf-ip-account-select,
-body.wpwaf-admin .wpwaf-er-account-select,
-body.wpwaf-admin .cfwaf-se-zone-select,
-body.wpwaf-admin .cfwaf-dns-select { min-width: 0; }
+body.wmfc-admin #wpbody-content select { max-width: 100%; }
 
-/* Long domains, IPv6 addresses and paths wrap instead of stretching cards. */
-body.wpwaf-admin .cfwaf-zone-name,
-body.wpwaf-admin .cfwaf-zn-domain { overflow-wrap: anywhere; }
+/* Long domains and paths wrap instead of stretching cards. */
+body.wmfc-admin .cfwaf-zone-name { overflow-wrap: anywhere; }
 
 /* ── Tablet and below (WordPress collapses its own layout at 782px) ─────── */
 @media screen and (max-width: 782px) {
-	body.wpwaf-admin {
-		--wpwaf-wp-pad: 10px;
-		--wpwaf-gutter: 12px;
+	body.wmfc-admin {
+		--wmfc-wp-pad: 10px;
+		--wmfc-gutter: 12px;
 	}
 	/* WordPress already supplies 10px on the left, so the left side needs only
 	   2px more to match the 12px gutter on the right. */
-	body.wpwaf-admin .cfwaf-dns-wrap,
-	body.wpwaf-admin .cfwaf-zs-wrap,
-	body.wpwaf-admin .cfwaf-ip-wrap,
-	body.wpwaf-admin .cfwaf-zc-wrap,
-	body.wpwaf-admin .cfwaf-se-wrap,
-	body.wpwaf-admin .wpwaf-er-wrap,
-	body.wpwaf-admin .cfwaf-zn-wrap,
-	body.wpwaf-admin .wpwaf-rp-wrap,
-	body.wpwaf-admin .wpwaf-bt-wrap,
-	body.wpwaf-admin .wpwaf-si-wrap,
-	body.wpwaf-admin .wpwaf-al-wrap,
-	body.wpwaf-admin .wpwaf-ts-wrap,
-	body.wpwaf-admin .wpwaf-pr-wrap,
-	body.wpwaf-admin .wpwaf-st-wrap,
-	body.wpwaf-admin .wpwaf-about-wrap,
-	body.wpwaf-admin .cfwaf-body {
+	body.wmfc-admin .wpwaf-st-wrap,
+	body.wmfc-admin .wpwaf-about-wrap,
+	body.wmfc-admin .cfwaf-body {
 		padding: 16px 12px 40px 2px;
 	}
-	body.wpwaf-admin .cfwaf-header {
-		padding: 0 12px 0 calc(var(--wpwaf-wp-pad) + 2px);
+	body.wmfc-admin .cfwaf-header {
+		padding: 0 12px 0 calc(var(--wmfc-wp-pad) + 2px);
 	}
-	/* Profile bar: the dropdown takes the full row, actions share the next. */
-	body.wpwaf-admin .cfwaf-profile-bar__left { width: 100%; }
-	body.wpwaf-admin .cfwaf-profile-bar__select { flex: 1 1 160px; min-width: 0; }
 }

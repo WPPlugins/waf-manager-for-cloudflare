@@ -29,16 +29,16 @@ defined( 'ABSPATH' ) || exit;
  *   define( 'WPWAF_API_EMAIL', 'you@example.com' );
  *   define( 'WPWAF_API_KEY',   'your-global-api-key' );
  *
- * When a constant account is active, it is read-only - it cannot be edited
+ * When a constant account is active, it is read-only — it cannot be edited
  * or deleted from the plugin UI.
  */
-class WPWAF_Accounts {
+class WMFC_Accounts {
 
-	private const OPTION_ACCOUNTS = 'wpwaf_accounts';
-	private const OPTION_ACTIVE   = 'wpwaf_active_account';
+	private const OPTION_ACCOUNTS = 'wmfc_accounts';
+	private const OPTION_ACTIVE   = 'wmfc_active_account';
 	private const CONST_ACCOUNT_PREFIX = 'const_account_';
 
-	/** Encryption prefix - distinguishes sodium ciphertext from legacy base64. */
+	/** Encryption prefix — distinguishes sodium ciphertext from legacy base64. */
 	private const ENC_PREFIX = 'enc2:';
 
 	/** In-request static cache to avoid repeated get_option calls. */
@@ -122,7 +122,7 @@ class WPWAF_Accounts {
 	// ── Read ──────────────────────────────────────────────────────────────────
 
 	/**
-	 * Return all accounts - constant account first (if defined), then DB accounts.
+	 * Return all accounts — constant account first (if defined), then DB accounts.
 	 * Credentials are decrypted.
 	 */
 	public static function all(): array {
@@ -225,12 +225,12 @@ class WPWAF_Accounts {
 
 	// ── API factory ───────────────────────────────────────────────────────────
 
-	/** Build a WPWAF_API instance from the active account. */
-	public static function api(): WPWAF_API {
+	/** Build a WMFC_API instance from the active account. */
+	public static function api(): WMFC_API {
 		$acc = self::active();
 
 		if ( ! $acc ) {
-			return new WPWAF_API( auth_method: 'token' );
+			return new WMFC_API( auth_method: 'token' );
 		}
 
 		// Auto-expire: skip for constant accounts (they have no expiry).
@@ -238,11 +238,11 @@ class WPWAF_Accounts {
 			$expires = (int) ( $acc['expires_at'] ?? 0 );
 			if ( $expires > 0 && time() > $expires ) {
 				self::delete( $acc['id'] );
-				return new WPWAF_API( auth_method: 'token' );
+				return new WMFC_API( auth_method: 'token' );
 			}
 		}
 
-		return new WPWAF_API(
+		return new WMFC_API(
 			auth_method: $acc['auth_method'] ?? 'token',
 			api_token:   $acc['api_token']   ?? '',
 			email:       $acc['email']        ?? '',
@@ -266,53 +266,6 @@ class WPWAF_Accounts {
 				'readonly'      => (bool) ( $acc['readonly'] ?? false ),
 			];
 		}, self::all() );
-	}
-
-	/**
-	 * API client for a specific plugin account (used by scheduled client
-	 * reports, which must keep using the account they were set up with).
-	 * Returns null if the account no longer exists or has expired.
-	 */
-	public static function api_for( string $id ): ?WPWAF_API {
-		foreach ( self::all() as $acc ) {
-			if ( ( $acc['id'] ?? '' ) !== $id ) {
-				continue;
-			}
-			$expires = (int) ( $acc['expires_at'] ?? 0 );
-			if ( empty( $acc['_constant'] ) && $expires > 0 && time() > $expires ) {
-				return null;
-			}
-			return new WPWAF_API(
-				auth_method: $acc['auth_method'] ?? 'token',
-				api_token:   $acc['api_token']   ?? '',
-				email:       $acc['email']        ?? '',
-				api_key:     $acc['api_key']      ?? '',
-			);
-		}
-		return null;
-	}
-
-	// ── Migration ─────────────────────────────────────────────────────────────
-
-	/** Migrate legacy single-account options into the multi-account system. */
-	public static function migrate_legacy(): void {
-		if ( ! empty( self::db_accounts() ) ) return;
-
-		$method  = get_option( 'wpwaf_auth_method', '' );
-		$token   = get_option( 'wpwaf_api_token', '' );
-		$email   = get_option( 'wpwaf_email', '' );
-		$api_key = get_option( 'wpwaf_api_key', '' );
-
-		if ( empty( $method ) ) return;
-
-		self::save( [
-			'label'       => $email ?: 'Default Account',
-			'auth_method' => $method,
-			'api_token'   => $token,
-			'email'       => $email,
-			'api_key'     => $api_key,
-			'expires_at'  => (int) get_option( 'wpwaf_cred_expires_at', 0 ),
-		] );
 	}
 
 	// ── Internal ──────────────────────────────────────────────────────────────

@@ -4,10 +4,10 @@ declare( strict_types = 1 );
 defined( 'ABSPATH' ) || exit;
 
 /**
- * WPWAF_Access - User-level access control.
+ * WMFC_Access — User-level access control.
  *
  * When no allowlist is configured (empty array), all users who pass the
- * minimum-role check can access the plugin - backward compatible default.
+ * minimum-role check can access the plugin — backward compatible default.
  *
  * When an allowlist is saved, ONLY those specific user IDs can access the
  * plugin, regardless of role. Super Admins on multisite always have access
@@ -15,11 +15,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * The current user is always protected from locking themselves out.
  *
- * Option key: wpwaf_allowed_user_ids  (array of int user IDs, autoload=false)
+ * Option key: wmfc_allowed_user_ids  (array of int user IDs, autoload=false)
  */
-class WPWAF_Access {
+class WMFC_Access {
 
-	private const OPTION = 'wpwaf_allowed_user_ids';
+	private const OPTION = 'wmfc_allowed_user_ids';
 
 	/**
 	 * Return the saved allowlist. Empty = all qualifying admins allowed.
@@ -45,7 +45,7 @@ class WPWAF_Access {
 		if ( is_multisite() && is_super_admin() ) return true;
 
 		// Must pass the minimum-role check first.
-		$cap = WPWAF_Settings::required_capability();
+		$cap = WMFC_Settings::required_capability();
 		if ( ! current_user_can( $cap ) ) return false;
 
 		// No allowlist = all qualifying users may access.
@@ -70,7 +70,7 @@ class WPWAF_Access {
 			return 'You cannot remove your own access. Your account must remain in the list.';
 		}
 
-		// Empty list = "all admins" - store as empty array.
+		// Empty list = "all admins" — store as empty array.
 		update_option( self::OPTION, $user_ids, false );
 		return '';
 	}

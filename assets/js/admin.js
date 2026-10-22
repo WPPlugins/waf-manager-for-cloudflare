@@ -1,4 +1,4 @@
-/* Cloudflare WAF Manager v1.0.0 - Vanilla JS, no jQuery */
+/* Cloudflare WAF Manager v1.0.0 — Vanilla JS, no jQuery */
 'use strict';
 
 (function () {
@@ -256,7 +256,7 @@
 		const btn    = qs('#cfwaf-verify-token');
 		btn.textContent = 'Verifying\u2026';
 		btn.disabled = true;
-		ajax('wpwaf_verify_credentials', {
+		ajax('wmfc_verify_credentials', {
 			auth_method: 'token', api_token: token,
 			expiry: expiry, label: label, account_id: editId
 		}, function (res) {
@@ -293,7 +293,7 @@
 		const btn = qs('#cfwaf-verify-key');
 		btn.textContent = 'Verifying\u2026';
 		btn.disabled = true;
-		ajax('wpwaf_verify_credentials', {
+		ajax('wmfc_verify_credentials', {
 			auth_method: 'key', email: email, api_key: apiKey,
 			expiry: expiry, label: label, account_id: editId
 		}, function (res) {
@@ -323,7 +323,7 @@
 
 	// ── Zones ──────────────────────────────────────────────────────────────────
 	function loadZones() {
-		ajax('wpwaf_list_zones', {}, function (res) {
+		ajax('wmfc_list_zones', {}, function (res) {
 			if (res.success) {
 				zones = res.data.zones || [];
 				populateInspectDropdown();
@@ -368,7 +368,7 @@
 		if (zones.length > 0) {
 			renderZones(zones);
 		} else {
-			ajax('wpwaf_list_zones', {}, function (res) {
+			ajax('wmfc_list_zones', {}, function (res) {
 				if (res.success) {
 					zones = res.data.zones || [];
 					populateInspectDropdown();
@@ -419,17 +419,9 @@
 		list.forEach(function (z) {
 			const div = document.createElement('div');
 			div.className = 'cfwaf-zone-item';
-			const flare = (WAF.flares || {})[z.id];
-			let flareBadge = '';
-			if (flare) {
-				const preset = (WAF.flare_presets || []).find(function(p){ return p.id === flare.flare_id; });
-				const label  = flare.flare_id === 'custom' ? flare.custom_label : (preset ? preset.label : flare.flare_id);
-				const color  = preset ? preset.color : '#9ca3af';
-				flareBadge = '<span class="cfwaf-flare-badge" style="background:' + color + '22;color:' + color + ';border-color:' + color + '44">' + escHtml(label) + '</span>';
-			}
 			div.innerHTML =
 				'<input type="checkbox" class="cfwaf-zone-check" value="' + escHtml(z.id) + '">' +
-				'<div><div class="cfwaf-zone-name">' + escHtml(z.name) + flareBadge + '</div>' +
+				'<div><div class="cfwaf-zone-name">' + escHtml(z.name) + '</div>' +
 				'<div class="cfwaf-zone-plan">' + escHtml(z.plan) + '</div></div>';
 			gridEl.appendChild(div);
 		});
@@ -462,96 +454,6 @@
 		});
 	});
 
-	// ── Domain profiles ───────────────────────────────────────────────────────
-
-	let activeDomainProfileId = WAF.active_domain_profile_id || 'default';
-
-	function renderDomainProfileSelect() {
-		const sel = qs('#cfwaf-domain-profile-select');
-		if (!sel) return;
-		sel.innerHTML = (WAF.domain_profiles || []).map(function (p) {
-			return '<option value="' + p.id + '"' + (p.id === activeDomainProfileId ? ' selected' : '') + '>' + p.name + '</option>';
-		}).join('');
-		updateDomainDeleteBtn();
-	}
-
-	function updateDomainDeleteBtn() {
-		const btn = qs('#cfwaf-domain-profile-delete');
-		if (btn) btn.disabled = activeDomainProfileId === 'default';
-	}
-
-	function applyDomainProfile(zoneIds) {
-		const idSet = new Set(zoneIds);
-		qsa('.cfwaf-zone-check').forEach(function (cb) {
-			const checked = idSet.has(cb.value);
-			cb.checked = checked;
-			const item = cb.closest('.cfwaf-zone-item');
-			if (item) item.classList.toggle('selected', checked);
-		});
-		updateDeployBtn();
-	}
-
-	on(qs('#cfwaf-domain-profile-select'), 'change', function () {
-		const id = this.value;
-		activeDomainProfileId = id;
-		const profile = (WAF.domain_profiles || []).find(function (p) { return p.id === id; });
-		if (profile) applyDomainProfile(profile.zone_ids || []);
-		updateDomainDeleteBtn();
-		ajax('wpwaf_domain_profile_switch', { profile_id: id }, function () {});
-	});
-
-	on(qs('#cfwaf-domain-profile-save-current'), 'click', function () {
-		const ids = qsa('.cfwaf-zone-check:checked').map(function (cb) { return cb.value; });
-		const btn = qs('#cfwaf-domain-profile-save-current');
-		if (btn) { btn.textContent = 'Saving\u2026'; btn.disabled = true; }
-		ajax('wpwaf_domain_profile_save', { profile_id: activeDomainProfileId, zone_ids: JSON.stringify(ids) }, function (res) {
-			if (btn) { btn.textContent = 'Save'; btn.disabled = false; }
-			res.success ? toast('\u2713 Domain profile saved') : toast('\u2717 ' + ((res.data && res.data.message) || 'Could not save'), 'error');
-		});
-	});
-
-	on(qs('#cfwaf-domain-profile-new'), 'click', function () {
-		if ((WAF.domain_profiles || []).length >= 10) {
-			toast('\u2717 Maximum of 10 domain profiles reached', 'error'); return;
-		}
-		const name = prompt('Domain profile name:');
-		if (!name || !name.trim()) return;
-		const ids = qsa('.cfwaf-zone-check:checked').map(function (cb) { return cb.value; });
-		ajax('wpwaf_domain_profile_create', { name: name.trim(), zone_ids: JSON.stringify(ids) }, function (res) {
-			if (!res.success) { toast('\u2717 ' + ((res.data && res.data.message) || 'Could not save profile'), 'error'); return; }
-			WAF.domain_profiles   = res.data.domain_profiles;
-			activeDomainProfileId = res.data.profile_id;
-			renderDomainProfileSelect();
-			toast('\u2713 Domain profile \u201c' + name.trim() + '\u201d created');
-		});
-	});
-
-	on(qs('#cfwaf-domain-profile-delete'), 'click', function () {
-		if (activeDomainProfileId === 'default') return;
-		const profile = (WAF.domain_profiles || []).find(function (p) { return p.id === activeDomainProfileId; });
-		const name    = profile ? profile.name : activeDomainProfileId;
-		if (!confirm('Delete domain profile \u201c' + name + '\u201d? This cannot be undone.')) return;
-		ajax('wpwaf_domain_profile_delete', { profile_id: activeDomainProfileId }, function (res) {
-			if (!res.success) { toast('\u2717 ' + (res.data.message || 'Could not delete'), 'error'); return; }
-			WAF.domain_profiles   = res.data.domain_profiles;
-			activeDomainProfileId = res.data.active_domain_profile_id;
-			renderDomainProfileSelect();
-			// Clear zone selection when falling back to Default (empty)
-			if (activeDomainProfileId === 'default') applyDomainProfile([]);
-			toast('\u2713 Domain profile deleted');
-		});
-	});
-
-	// Populate domain profile select once zones are loaded
-	const _origRenderZones = renderZones;
-	renderZones = function (list) {
-		_origRenderZones(list);
-		renderDomainProfileSelect();
-		// Apply active domain profile's zone selection on load
-		const active = (WAF.domain_profiles || []).find(function (p) { return p.id === activeDomainProfileId; });
-		if (active && active.zone_ids && active.zone_ids.length) applyDomainProfile(active.zone_ids);
-	};
-
 	function updateDeployBtn() {
 		const n   = qsa('.cfwaf-zone-check:checked').length;
 		const btn = qs('#cfwaf-confirm-deploy');
@@ -566,7 +468,7 @@
 		const btn = qs('#cfwaf-confirm-deploy');
 		btn.innerHTML = '<span class="dashicons dashicons-update"></span> Deploying\u2026';
 		btn.disabled  = true;
-		ajax('wpwaf_deploy_rules', { zone_ids: ids, settings: JSON.stringify(settings) }, function (res) {
+		ajax('wmfc_deploy_rules', { zone_ids: ids, settings: JSON.stringify(settings) }, function (res) {
 			btn.disabled = false;
 			updateDeployBtn();
 			const resultsEl = qs('#cfwaf-deploy-results');
@@ -592,111 +494,16 @@
 	});
 
 	// ── Save / Reset settings ──────────────────────────────────────────────────
-	// ── Profile management ────────────────────────────────────────────────────
-
-	let activeProfileId = WAF.active_profile_id || 'default';
-
-	function renderProfileSelect() {
-		const sel = qs('#cfwaf-profile-select');
-		if (!sel) return;
-		sel.innerHTML = (WAF.profiles || []).map(function (p) {
-			return '<option value="' + p.id + '"' + (p.id === activeProfileId ? ' selected' : '') + '>' + p.name + '</option>';
-		}).join('');
-		updateProfileDeleteBtn();
-		updateSaveLabel();
-	}
-
-	function updateProfileDeleteBtn() {
-		const btn = qs('#cfwaf-profile-delete');
-		if (btn) btn.disabled = activeProfileId === 'default';
-	}
-
-	function updateSaveLabel() {
-		const btn = qs('#cfwaf-save-settings');
-		if (!btn) return;
-		const profiles = WAF.profiles || [];
-		const active   = profiles.find(function (p) { return p.id === activeProfileId; });
-		const name     = active ? active.name : 'Default';
-		btn.innerHTML  = '<span class="dashicons dashicons-saved"></span> Save \u2014 ' + name;
-	}
-
-	on(qs('#cfwaf-profile-select'), 'change', function () {
-		const id = this.value;
-		if (id === activeProfileId) return;
-		ajax('wpwaf_profile_switch', { profile_id: id }, function (res) {
-			if (!res.success) { toast('\u2717 Could not load profile', 'error'); return; }
-			activeProfileId  = res.data.profile_id;
-			settings         = res.data.settings;
-			syncToUI();
-			updateProfileDeleteBtn();
-			updateSaveLabel();
-			// Populate notes for the loaded profile
-			const notesEl  = qs('#cfwaf-profile-notes');
-			const profile   = (WAF.profiles || []).find(function (p) { return p.id === activeProfileId; });
-			if (notesEl) notesEl.value = (profile && profile.notes) ? profile.notes : '';
-			toast('\u2713 Profile loaded');
-		});
-	});
-
-	on(qs('#cfwaf-profile-new'), 'click', function () {
-		if ((WAF.profiles || []).length >= 10) {
-			toast('\u2717 Maximum of 10 profiles reached', 'error'); return;
-		}
-		const name = prompt('Profile name:');
-		if (!name || !name.trim()) return;
-		syncFromUI();
-		const notesEl = qs('#cfwaf-profile-notes');
-		const notes   = notesEl ? notesEl.value : '';
-		ajax('wpwaf_profile_create', { name: name.trim(), notes: notes, settings: JSON.stringify(settings) }, function (res) {
-			if (!res.success) { toast('\u2717 ' + (res.data.message || 'Could not create profile'), 'error'); return; }
-			WAF.profiles    = res.data.profiles;
-			activeProfileId = res.data.profile_id;
-			renderProfileSelect();
-			toast('\u2713 Profile \u201c' + name.trim() + '\u201d created');
-		});
-	});
-
-	on(qs('#cfwaf-profile-delete'), 'click', function () {
-		if (activeProfileId === 'default') return;
-		const profiles = WAF.profiles || [];
-		const active   = profiles.find(function (p) { return p.id === activeProfileId; });
-		const name     = active ? active.name : activeProfileId;
-		if (!confirm('Delete profile \u201c' + name + '\u201d? This cannot be undone.')) return;
-		ajax('wpwaf_profile_delete', { profile_id: activeProfileId }, function (res) {
-			if (!res.success) { toast('\u2717 ' + (res.data.message || 'Could not delete profile'), 'error'); return; }
-			WAF.profiles    = res.data.profiles;
-			activeProfileId = res.data.active_profile_id;
-			renderProfileSelect();
-			toast('\u2713 Profile deleted');
-		});
-	});
-
-	renderProfileSelect();
-
-	// Populate notes for active profile on page load
-	(function () {
-		const notesEl = qs('#cfwaf-profile-notes');
-		const profile  = (WAF.profiles || []).find(function (p) { return p.id === activeProfileId; });
-		if (notesEl && profile && profile.notes) notesEl.value = profile.notes;
-	})();
-
 	// ── Save settings ─────────────────────────────────────────────────────────
 
 	on(qs('#cfwaf-save-settings'), 'click', function () {
 		syncFromUI();
 		const btn      = qs('#cfwaf-save-settings');
-		const notesEl  = qs('#cfwaf-profile-notes');
-		const notes    = notesEl ? notesEl.value : '';
 		btn.innerHTML  = '<span class="dashicons dashicons-update"></span> Saving\u2026';
 		btn.disabled   = true;
-		ajax('wpwaf_save_settings', { settings: JSON.stringify(settings), active_profile: activeProfileId, profile_notes: notes }, function (res) {
+		ajax('wmfc_save_settings', { settings: JSON.stringify(settings) }, function (res) {
 			btn.disabled  = false;
-			updateSaveLabel();
-			// Keep local profiles notes in sync
-			if (res.success) {
-				const profile = (WAF.profiles || []).find(function (p) { return p.id === activeProfileId; });
-				if (profile) profile.notes = notes;
-			}
+			btn.innerHTML = '<span class="dashicons dashicons-saved"></span> Save Settings';
 			res.success ? toast('\u2713 Settings saved!') : toast('\u2717 Save failed', 'error');
 		});
 	});
@@ -716,7 +523,7 @@
 		const con = qs('#cfwaf-expressions-container');
 		if (!con) return;
 		con.innerHTML = '<div class="cfwaf-loading-state"><span class="cfwaf-spinner"></span> Building expressions\u2026</div>';
-		ajax('wpwaf_preview_rules', { settings: JSON.stringify(settings) }, function (res) {
+		ajax('wmfc_preview_rules', { settings: JSON.stringify(settings) }, function (res) {
 			con.innerHTML = '';
 			if (!res.success) { con.innerHTML = '<p class="cfwaf-notice cfwaf-notice-error">Failed to generate expressions.</p>'; return; }
 			const rules = (res.data && res.data.rules) ? res.data.rules : [];
@@ -763,7 +570,7 @@
 		const out = qs('#cfwaf-zone-rules-output');
 		if (!out) return;
 		out.innerHTML = '<div class="cfwaf-loading-state"><span class="cfwaf-spinner"></span> Loading rules\u2026</div>';
-		ajax('wpwaf_list_zone_rules', { zone_id: zid }, function (res) {
+		ajax('wmfc_list_zone_rules', { zone_id: zid }, function (res) {
 			out.innerHTML = '';
 			if (!res.success) { out.innerHTML = '<p class="cfwaf-notice cfwaf-notice-error">' + escHtml((res.data && res.data.message) || 'Error loading rules.') + '</p>'; return; }
 			const rules = (res.data && res.data.rules) ? res.data.rules : [];
@@ -815,7 +622,6 @@
 				'</div>' +
 				'<span class="cfwaf-account-badge' + (isActive ? ' active' : '') + '">' + (isActive ? 'Active' : 'Inactive') + '</span>' +
 				'<div class="cfwaf-account-item-actions">' +
-				(!isActive ? '<button type="button" class="cfwaf-btn-account-switch" data-account-id="' + escHtml(acc.id) + '">Switch</button>' : '') +
 				'<button type="button" class="cfwaf-btn-account-edit" data-edit-id="' + escHtml(acc.id) + '">Edit</button>' +
 				'<button type="button" class="cfwaf-btn-account-delete" data-account-id="' + escHtml(acc.id) + '">Remove</button>' +
 				'</div>';
@@ -824,27 +630,13 @@
 		const wrapper = list.parentElement;
 		if (wrapper) wrapper.style.display = accounts.length ? '' : 'none';
 		const title = qs('#cfwaf-form-title');
-		if (title) title.textContent = accounts.length ? 'Add Another Account' : 'Connect Cloudflare Account';
+		if (title) title.textContent = accounts.length ? 'Change Credentials' : 'Connect Cloudflare Account';
 	}
-
-	delegate(document, 'click', '.cfwaf-btn-account-switch', function (e, btn) {
-		const id = btn.dataset.accountId;
-		if (!id) return;
-		ajax('wpwaf_switch_account', { account_id: id }, function (res) {
-			if (!res.success) return;
-			accounts = res.data.accounts;
-			activeId = res.data.active_id;
-			renderAccountsList();
-			setConnected('Switched to account');
-			zones = [];
-			loadZones();
-		});
-	});
 
 	delegate(document, 'click', '.cfwaf-btn-account-delete', function (e, btn) {
 		if (!confirm('Remove this account? This cannot be undone.')) return;
 		const id = btn.dataset.accountId;
-		ajax('wpwaf_delete_account', { account_id: id }, function (res) {
+		ajax('wmfc_delete_account', { account_id: id }, function (res) {
 			if (!res.success) return;
 			accounts = res.data.accounts;
 			activeId = res.data.active_id;
@@ -1141,8 +933,6 @@
 	const wpcronChk  = qs('#cfwaf-block-wpcron');
 	if (wpcronWarn && wpcronChk && wpcronChk.checked) wpcronWarn.style.display = '';
 
-	updateSaveLabel();
-
 })();
 
 // Injected after boot - Export / Import settings as JSON
@@ -1293,7 +1083,7 @@
 					// Auto-save to DB
 					var WAFajax = window.cfWAF || {};
 					var fd = new FormData();
-					fd.append('action', 'wpwaf_save_settings');
+					fd.append('action', 'wmfc_save_settings');
 					fd.append('nonce', WAFajax.nonce);
 					fd.append('settings', JSON.stringify(current));
 					fetch(WAFajax.ajax_url, { method: 'POST', body: fd })
