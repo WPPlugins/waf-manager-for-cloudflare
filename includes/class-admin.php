@@ -79,10 +79,8 @@ class WMFC_Admin {
 
 	/** Data passed to admin.js on the WAF Rules page. */
 	private static function js_data(): array {
-		$saved_settings = get_option( 'wmfc_rule_settings', WMFC_Rule_Builder::default_settings() );
-		if ( ! is_array( $saved_settings ) || empty( $saved_settings ) ) {
-			$saved_settings = WMFC_Rule_Builder::default_settings();
-		}
+		$stored         = get_option( 'wmfc_rule_settings', [] );
+		$saved_settings = WMFC_Rule_Builder::sanitize_settings( is_array( $stored ) ? $stored : [] );
 
 		$active    = WMFC_Accounts::active();
 		$has_creds = false;
@@ -102,6 +100,9 @@ class WMFC_Admin {
 			'expires_at' => (int) ( $active['expires_at'] ?? 0 ),
 			'accounts'   => WMFC_Accounts::for_js(),
 			'active_id'  => WMFC_Accounts::active_id(),
+			'expression_limit' => WMFC_Rule_Builder::EXPRESSION_LIMIT,
+			'version'          => WMFC_VERSION,
+			'rules_date'       => WMFC_Service_IPs::RULES_DATE,
 		];
 	}
 

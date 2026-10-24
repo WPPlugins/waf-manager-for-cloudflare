@@ -45,7 +45,7 @@
 
 		<div class="wpwaf-about-card" style="border-color:#fcd9c0;background:#fffaf7;">
 			<h2>⚡ Get the full WP WAF Manager</h2>
-			<p>The full <strong>WP WAF Manager</strong> adds a complete Cloudflare toolkit on top of the WAF Rules Builder: DNS manager, zone analytics, zone controls &amp; cache purge, bot control, SSL monitoring, alerts &amp; health checks, Turnstile widget management, Page Rules migration, IP access rules, security events, email routing, and multi-account support.</p>
+			<p>The full <strong>WP WAF Manager</strong> adds a complete Cloudflare toolkit on top of the WAF Rules Builder: DNS manager, zone analytics, zone controls &amp; cache purge, bot control, SSL monitoring, alerts &amp; health checks, Turnstile widget management, Page Rules migration, IP access rules, security events, email routing, white-label client reports, and multi-account support.</p>
 			<p>Get it <strong>free on GitHub</strong>, or at <a href="https://www.wpwafmanager.com" target="_blank" rel="noopener" style="color:#FF6A00;font-weight:600;">wpwafmanager.com</a> for <strong>automatic updates</strong> and <strong>priority support</strong>.</p>
 			<p style="font-size:12px;color:#9ca3af;margin-top:4px;">The full version is fully compatible with this WordPress.org build and runs on the same site.</p>
 			<div class="wpwaf-about-cta">
@@ -86,6 +86,7 @@
 					[ 'IP Access Rules',               false, true ],
 					[ 'Security Events',               false, true ],
 					[ 'Email Routing',                 false, true ],
+					[ 'Client Reports',                false, true ],
 					[ 'Multi-account support',         false, true ],
 				];
 				foreach ( $rows as [ $label, $free, $pro ] ) :

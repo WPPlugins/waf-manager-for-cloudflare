@@ -4,7 +4,7 @@ Tags: waf, firewall, security, cloudflare, hardening
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.24.1
+Stable tag: 1.0.25
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,17 +14,17 @@ Deploy five battle-tested Cloudflare WAF rules to any zone in one click, straigh
 
 **This is the WordPress.org edition, and it contains the WAF Rules Builder only.**
 
-The full version, **WP WAF Manager**, adds DNS management, zone analytics, zone controls and cache purge, bot control, SSL monitoring, Cloudflare alerts and health checks, Turnstile widget management, Page Rules migration, IP access rules, security events, email routing, and multi-account support. It is available free on [GitHub](https://github.com/jaimealnassim/wpwafmanager), or from [wpwafmanager.com](https://www.wpwafmanager.com) for automatic updates and priority support. The full version is fully compatible with this edition and runs on the same site.
+The full version, **WP WAF Manager**, adds DNS management, zone analytics, zone controls and cache purge, bot control, SSL monitoring, Cloudflare alerts and health checks, Turnstile widget management, Page Rules migration, IP access rules, security events, email routing, white-label client reports, and multi-account support. It is available free on [GitHub](https://github.com/jaimealnassim/wpwafmanager), or from [wpwafmanager.com](https://www.wpwafmanager.com) for automatic updates and priority support. The full version is fully compatible with this edition and runs on the same site.
 
 **WAF Manager for Cloudflare** deploys a proven set of Cloudflare WAF (Web Application Firewall) custom rules to your Cloudflare zones from your WordPress admin. You choose what each rule allows, blocks or challenges with checkboxes, and the plugin writes the Cloudflare expressions and deploys them in the correct order.
 
 = The five rules =
 
-Based on the open-source [wafrules.com](https://wafrules.com) ruleset:
+Based on the open-source [wafrules.com](https://wafrules.com) ruleset, updated to the October 21, 2026 release:
 
-1. **Allow Good Bots** (Skip). Lets Cloudflare verified bot categories through (search engines, monitoring, feed fetchers, webhooks and more), plus backup and uptime services, your own IP allowlist, custom user agents, and custom Cloudflare expressions. It runs first so nothing below blocks legitimate traffic.
-2. **Block Aggressive Crawlers & WP Paths** (Block). Blocks scrapers and exploit scanners (SQLMap, Nikto, Masscan, Nmap), generic bot patterns, sensitive WordPress paths (xmlrpc.php, wp-config, install.php, readme.html, license.txt) and common attack patterns such as blind SQL injection and path traversal.
-3. **Block or Challenge Web Hosts / TOR**. Blocks or challenges traffic from hosting and VPS networks (DigitalOcean, Linode, Vultr, Hetzner, OVH, Contabo and more) and TOR exit nodes.
+1. **Allow Good Bots** (Skip). Allows every Cloudflare verified bot, or only the categories you pick, plus services matched by the IP lists they publish (ManageWP, WP Umbrella, ShortPixel, Patchstack and more), Let's Encrypt, your own server IPs, an IP allowlist, custom user agents and custom Cloudflare expressions. It runs first so nothing below blocks legitimate traffic, while Cloudflare's managed rules still protect it.
+2. **Block Aggressive Crawlers & WordPress Paths** (Block). Blocks aggressive crawlers and exploit scanners (SQLMap, Nikto, Masscan, Nmap), generic bot patterns, and sensitive WordPress paths (xmlrpc.php, wp-config, install.php, readme.html, license.txt) in any letter case.
+3. **Block or Challenge Web Hosts / TOR & Exploit URIs**. Blocks or challenges traffic from hosting and VPS networks (DigitalOcean, Linode, Vultr, Hetzner, OVH, Contabo and more) and TOR exit nodes, and blocks six groups of exploit URIs: time-delay and UNION SQL injection, file inclusion, legacy exploits, other CMS probes and XSS.
 4. **Challenge Large Providers / Country** (Managed Challenge). Challenges traffic from AWS, Google Cloud and Azure, and optionally visitors from outside the countries you select.
 5. **Challenge VPN Connections & wp-login** (Managed Challenge). Challenges known VPN providers and protects the WordPress login page.
 
@@ -32,9 +32,10 @@ Each rule can be switched on or off and fine-tuned without writing any Cloudflar
 
 = Builder features =
 
-* **Live expressions**: the Expressions tab shows the exact Cloudflare expression each rule will deploy.
+* **Live expressions**: the Expressions tab shows the exact Cloudflare expression each rule will deploy, with its length against Cloudflare's 4,096-character limit. A deploy stops with a clear message before sending a rule that is too long.
 * **Custom Allow Expressions**: add your own Cloudflare rules language expressions to Rule 1 for cases the built-in allowlists don't cover, such as webhook paths or Cloudflare managed IP lists.
 * **Deploy to one zone or many**: pick any zones in your Cloudflare account and deploy to all of them at once.
+* **Keeps your own rules**: deploying replaces only this plugin's rules and keeps any other custom rules on the zone after them. A "Replace all custom rules" option clears the zone when you want a clean start.
 * **Zone Rules tab**: see the custom rules currently live on any zone.
 * **Free plan compatible**: when Cloudflare restricts a rule phase on your plan, the plugin removes it and retries so the deploy still succeeds.
 * **Export, import and reset**: save your configuration as a JSON file, load it on another site, or reset everything to the defaults.
@@ -89,7 +90,11 @@ This plugin is independent and is not affiliated with, endorsed by, or sponsored
 
 = Will deploying replace rules I already created in Cloudflare? =
 
-Yes. Deploying replaces all existing custom WAF rules on each zone you select with the five rules from this plugin. If you have custom rules of your own, open the Zone Rules tab to review what is live first, and recreate anything you need, for example as a Custom Allow Expression. Managed rules, rate limiting rules and other Cloudflare settings are not changed.
+No. Deploying replaces only this plugin's own rules (named "[CF WAF] ...") and keeps your other custom rules on the zone, placed after the plugin's rules so Rule 1 still runs first. If you want a clean zone, tick "Replace all custom rules in the zone" before deploying; you will be asked to confirm. Managed rules, rate limiting rules and other Cloudflare settings are not changed either way.
+
+= My Free zone says it has no room for more rules. =
+
+The Cloudflare Free plan allows five custom rules in total, and this plugin uses five. If the zone already has rules of its own, either remove them in Cloudflare or deploy with "Replace all custom rules in the zone".
 
 = Does this work on Cloudflare Free plans? =
 
@@ -101,11 +106,15 @@ No. Every rule is built from checkboxes, and the plugin writes the expressions f
 
 = A service I use is being blocked. What do I do? =
 
-In Cloudflare, check Security > Analytics > Events to see which rule blocked it. Then allow it in Rule 1, either by ticking its bot category or service, or by adding its IP address, user agent or a Custom Allow Expression, and deploy again.
+In Cloudflare, check Security > Analytics > Events to see which rule blocked it. Then allow it in Rule 1: turn on its bot category or service, or add its IP addresses (preferred, since user agents are easy to fake), user agent or a Custom Allow Expression, and deploy again.
 
 = Is my API token stored securely? =
 
 Credentials are encrypted at rest using libsodium (`sodium_crypto_secretbox`), with a key derived from your site's `AUTH_KEY` salt, so the key is unique to your site and is never stored in the database. Credentials are saved with autoload disabled and are never sent back to the browser. Use a scoped API Token with only the permissions listed above rather than your Global API Key.
+
+= I updated and some user agents moved. Why? =
+
+The October 2026 ruleset no longer allows services by user agent, because a user agent is easy to fake. Services Cloudflare verifies are covered by "Allow every Cloudflare verified bot", and services that publish their IP addresses have their own switch. Services that do neither, such as UpdraftPlus and BackupBuddy, were moved into Custom User Agents to Allow so nothing stops working, and a notice on the WAF Rules screen lists them.
 
 = Can I keep my credentials out of the database? =
 
@@ -125,11 +134,25 @@ By default all plugin data is kept, which is safe for testing or temporary remov
 == Screenshots ==
 
 1. Rule 1 (Allow Good Bots): allowlist IP addresses and CIDR ranges, custom user agents, and your own Custom Allow Expressions in the Cloudflare rules language.
-2. Rule 2 (Block Aggressive Crawlers & WP Paths): block scrapers, exploit scanners, and sensitive WordPress paths with checkboxes.
+2. Rule 2 (Block Aggressive Crawlers & WordPress Paths): block crawlers, exploit scanners, and sensitive WordPress paths with checkboxes.
 3. Rules 3 and 4: block or challenge web hosting networks and TOR exit nodes, and challenge the large cloud providers.
 4. Rule 5 (Challenge VPN Connections & wp-login): managed challenge for known VPN providers and the WordPress login page.
 
 == Changelog ==
+
+= 1.0.25 =
+* Changed: all five WAF rules follow the October 21, 2026 wafrules.com release, with the new rule names. Saved settings and imported files are moved to the new layout automatically.
+* Changed: Rule 1 can allow every Cloudflare verified bot with one switch, or only the categories you pick. A list under the switch shows which services each choice covers.
+* Changed: Better Stack, EWWW and Easy IO, GoSweetSpot, Imagify, ManageWP, Patchstack, SEMrush Site Audit, ShortPixel and WP Umbrella are allowed by the IP addresses each service publishes instead of by user agent, which is easy to fake.
+* Changed: Rule 1 no longer skips Cloudflare managed rules, so allowed traffic still gets Cloudflare's emergency CVE protection.
+* Changed: Rule 2 matches WordPress paths in any letter case. The SQL injection and path traversal patterns moved to Rule 3, which now blocks six groups of exploit URIs.
+* Changed: user agents for services that are not verified bots and publish no IP list (such as UpdraftPlus and BackupBuddy) are moved into Custom User Agents to Allow, and a notice lists them.
+* Added: deploying keeps your other custom rules on the zone, after the plugin's rules. A "Replace all custom rules in the zone" option clears them when wanted.
+* Added: each rule shows its length against Cloudflare's 4,096-character limit, and a deploy stops before sending a rule that is too long.
+* Added: Let's Encrypt, Apple Messages and FlyingPress allowances and a Your server IPs box in Rule 1.
+* Added: North Korea, Palestine and South Korea in the Rule 4 country list.
+* Fixed: importing settings now runs through the server, converts older exports, and updates the screen straight away.
+* Fixed: ticking every administrator under User Access now saves as "no restriction", so administrators added later also get access.
 
 = 1.0.24.1 =
 * Fixed: a release packaging error. The 1.0.23 download from WordPress.org contained files from a different plugin, which caused a fatal error ("Class WMFC_Admin not found") on activation or update. This release restores the correct files.
@@ -159,6 +182,9 @@ By default all plugin data is kept, which is safe for testing or temporary remov
 * Initial WordPress.org release.
 
 == Upgrade Notice ==
+
+= 1.0.25 =
+Updates the five WAF rules to the October 2026 wafrules.com release. Your settings are converted automatically. Deploy again to apply the new rules; your other custom Cloudflare rules are now kept.
 
 = 1.0.24.1 =
 Important: fixes a fatal error caused by incorrect files in the 1.0.23 download. Update now.

@@ -23,6 +23,8 @@ class WMFC_Ajax {
 		add_action( 'wp_ajax_wmfc_list_zone_rules',      [ $self, 'list_zone_rules' ] );
 		add_action( 'wp_ajax_wmfc_save_settings',        [ $self, 'save_settings' ] );
 		add_action( 'wp_ajax_wmfc_preview_rules',        [ $self, 'preview_rules' ] );
+		add_action( 'wp_ajax_wmfc_import_settings',      [ $self, 'import_settings' ] );
+		add_action( 'wp_ajax_wmfc_dismiss_rules_notice', [ $self, 'dismiss_rules_notice' ] );
 
 		// Plugin settings
 		add_action( 'wp_ajax_wmfc_save_plugin_settings', [ $self, 'save_plugin_settings' ] );
@@ -201,11 +203,17 @@ class WMFC_Ajax {
 			wp_send_json_error( [ 'message' => 'No rules to deploy. All rules are disabled.' ] );
 			wp_die();
 		}
+		$too_long = WMFC_Rule_Builder::too_long( $rules );
+		if ( $too_long !== null ) {
+			wp_send_json_error( [ 'message' => $too_long ] );
+			wp_die();
+		}
 
-		$api     = WMFC_Accounts::api();
-		$results = [];
+		$replace_all = ( $_POST['replace_all'] ?? '' ) === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in check().
+		$api         = WMFC_Accounts::api();
+		$results     = [];
 		foreach ( $zone_ids as $zone_id ) {
-			$results[ $zone_id ] = $api->deploy_rules( $zone_id, $rules );
+			$results[ $zone_id ] = $api->deploy_rules( $zone_id, $rules, $replace_all );
 		}
 
 		$success_count = count( array_filter( $results, fn( $r ) => ! empty( $r['success'] ) ) );
@@ -239,11 +247,55 @@ class WMFC_Ajax {
 			wp_send_json_error( [ 'message' => 'Invalid settings payload.' ] );
 			wp_die();
 		}
-		// Sanitize before persisting — never store arbitrary JSON from POST.
+		// Sanitize before persisting - never store arbitrary JSON from POST.
 		$settings = WMFC_Rule_Builder::sanitize_settings( $settings );
 		update_option( 'wmfc_rule_settings', $settings, false );
 
 		wp_send_json_success( [ 'message' => 'Settings saved.' ] );
+		wp_die();
+	}
+
+	/**
+	 * Imports a settings file exported by any version of the plugin. Unknown
+	 * keys are ignored and older formats are converted, then the result is
+	 * saved and returned for the screen.
+	 */
+	public function import_settings(): void {
+		$this->check();
+		$data = json_decode( wp_unslash( $_POST['file'] ?? '' ), associative: true ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked in check(); decoded JSON is sanitised below.
+		if ( ! is_array( $data ) ) {
+			wp_send_json_error( [ 'message' => 'That file is not valid JSON.' ] );
+			wp_die();
+		}
+		$imported = isset( $data['settings'] ) && is_array( $data['settings'] ) ? $data['settings'] : $data;
+		$found    = array_intersect( array_keys( $imported ), [ 'rule1', 'rule2', 'rule3', 'rule4', 'rule5' ] );
+		if ( ! $found ) {
+			wp_send_json_error( [ 'message' => 'No WAF rule settings were found in that file.' ] );
+			wp_die();
+		}
+
+		// Rules missing from the file keep their current values.
+		$stored   = get_option( 'wmfc_rule_settings', [] );
+		$current  = WMFC_Rule_Builder::sanitize_settings( is_array( $stored ) ? $stored : [] );
+		$imported = WMFC_Rule_Builder::migrate( $imported );
+		foreach ( $found as $rule ) {
+			if ( is_array( $imported[ $rule ] ) ) $current[ $rule ] = array_merge( $current[ $rule ], $imported[ $rule ] );
+		}
+		$settings = WMFC_Rule_Builder::sanitize_settings( $current );
+		update_option( 'wmfc_rule_settings', $settings, false );
+
+		wp_send_json_success( [
+			'settings' => $settings,
+			'message'  => 'Settings imported and saved.',
+		] );
+		wp_die();
+	}
+
+	/** Hides the "rules updated" notice on the WAF Rules screen. */
+	public function dismiss_rules_notice(): void {
+		$this->check();
+		delete_option( 'wmfc_rules_moved_agents' );
+		wp_send_json_success();
 		wp_die();
 	}
 

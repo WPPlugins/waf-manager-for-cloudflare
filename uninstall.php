@@ -30,6 +30,8 @@ $options_to_delete = [
 
     // WAF rule settings
     'wmfc_rule_settings',
+    'wmfc_rules_version',
+    'wmfc_rules_moved_agents',
 
     // User access allowlist
     'wmfc_allowed_user_ids',
