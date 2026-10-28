@@ -66,3 +66,36 @@ body.wmfc-admin .cfwaf-zone-name { overflow-wrap: anywhere; }
 		padding: 0 12px 0 calc(var(--wmfc-wp-pad) + 2px);
 	}
 }
+
+/* ── Country flags (assets/flags, shown at 20 x 15) ───────────────────────── */
+body.wmfc-admin .wmfc-flag {
+	display: inline-block;
+	flex: 0 0 auto;
+	width: 20px;
+	height: 15px;
+	margin-right: 6px;
+	vertical-align: -2px;
+	border-radius: 2px;
+	object-fit: cover;
+	box-shadow: 0 0 0 1px rgba(15, 23, 42, .12);
+}
+body.wmfc-admin .wmfc-flag--none {
+	box-shadow: none;
+}
+
+/* ── Search fields: magnifier icon (SVG) instead of an emoji in the placeholder ── */
+body.wmfc-admin .cfwaf-search-input,
+body.wmfc-admin .cfwaf-zones-search {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: 10px 50%;
+	background-size: 15px 15px;
+	padding-left: 32px;
+}
+
+/* ── Inline SVG icons (replace emoji) ──────────────────────────────────────── */
+body.wmfc-admin .wmfc-ic {
+	display: inline-block;
+	flex-shrink: 0;
+	vertical-align: -0.125em;
+}

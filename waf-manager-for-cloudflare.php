@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       WAF Manager for Cloudflare
  * Plugin URI:        https://wpwafmanager.com
- * Description:       Visual Cloudflare WAF rule builder. Deploy five battle-tested security rules to any Cloudflare zone in one click — no API docs or expression language required.
- * Version:           1.0.25
+ * Description:       Visual Cloudflare WAF rule builder. Deploy five battle-tested security rules to any Cloudflare zone in one click. No API docs or expression language required.
+ * Version:           1.0.26
  * Requires at least: 6.0
  * Tested up to:      7.1
  * Requires PHP:      8.0
@@ -54,7 +54,7 @@ if ( $wmfc_standdown ) {
 }
 unset( $wmfc_standdown, $wmfc_p );
 
-define( 'WMFC_VERSION', '1.0.25' );
+define( 'WMFC_VERSION', '1.0.26' );
 define( 'WMFC_DIR',     plugin_dir_path( __FILE__ ) );
 define( 'WMFC_URL',     plugin_dir_url( __FILE__ ) );
 
@@ -66,6 +66,7 @@ $wmfc_classes = [
 	'class-service-ips.php'    => 'WMFC_Service_IPs',
 	'class-rule-builder.php'   => 'WMFC_Rule_Builder',
 	'class-access.php'         => 'WMFC_Access',
+	'class-icons.php'          => 'WMFC_Icons',
 	'class-admin.php'          => 'WMFC_Admin',
 	'class-ajax.php'           => 'WMFC_Ajax',
 ];

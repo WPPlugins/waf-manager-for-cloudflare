@@ -1,7 +1,7 @@
 .wpwaf-about-wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:860px;padding:24px 20px;color:#1a1a2e;}
 .wpwaf-about-hero{background:#111111;border-radius:12px;padding:36px 40px;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;}
 .wpwaf-about-hero-left{display:flex;align-items:center;gap:18px;}
-.wpwaf-about-hero-icon{font-size:48px;width:48px;height:48px;color:#FF6A00;flex-shrink:0;}
+.wpwaf-about-hero-icon{width:48px;height:48px;color:#FF6A00;flex-shrink:0;display:inline-flex;}
 .wpwaf-about-hero-title{margin:0;font-size:26px;font-weight:800;color:#fff;line-height:1.2;}
 .wpwaf-about-hero-sub{margin:4px 0 0;font-size:13px;color:#9ca3af;}
 .wpwaf-about-badge{display:inline-block;background:#FF6A00;color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;margin-left:10px;vertical-align:middle;}
@@ -40,7 +40,11 @@
 /* Feature grid */
 .wpwaf-about-features{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:20px;}
 .wpwaf-about-feature{background:#fff;border:1px solid #e2e6ea;border-radius:8px;padding:16px 18px;}
-.wpwaf-about-feature-icon{font-size:22px;margin-bottom:8px;display:block;}
+.wpwaf-about-feature-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;background:#fff4ec;color:#FF6A00;margin-bottom:10px;}
+.wpwaf-about-card h2 .wmfc-about-svg{color:#FF6A00;flex-shrink:0;}
+.wpwaf-about-btn .wmfc-about-svg{width:16px;height:16px;flex-shrink:0;fill:none !important;color:inherit !important;}
+.wpwaf-about-yes{color:#059669;display:inline-flex;vertical-align:middle;}
+.wpwaf-about-no{color:#c3c2b7;}
 .wpwaf-about-feature-title{font-size:13px;font-weight:700;color:#1a1a2e;margin:0 0 4px;}
 .wpwaf-about-feature-desc{font-size:12px;color:#6b7280;margin:0;line-height:1.6;}
 

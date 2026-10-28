@@ -12,7 +12,7 @@ $s        = $settings; // passed from render_settings_page()
   <!-- ── Access Control ────────────────────────────────────────────────────── -->
   <div class="wpwaf-st-section">
     <div class="wpwaf-st-section-header">
-      <span class="wpwaf-st-section-icon">🔒</span>
+      <span class="wpwaf-st-section-icon"><?php echo WMFC_Icons::svg( 'lock' ); ?></span>
       <h2>Access Control</h2>
     </div>
     <div class="wpwaf-st-section-body">
@@ -20,11 +20,11 @@ $s        = $settings; // passed from render_settings_page()
       <?php
       $current_role = $s['minimum_role'] ?? 'administrator';
       $roles = [
-        'administrator' => [ 'label' => 'Administrator',  'desc' => 'Full site admin access',            'icon' => '🛡', 'warn' => false ],
-        'editor'        => [ 'label' => 'Editor',         'desc' => 'Can manage all posts and pages',    'icon' => '✏️', 'warn' => true  ],
-        'author'        => [ 'label' => 'Author',         'desc' => 'Can publish their own posts',       'icon' => '📝', 'warn' => true  ],
-        'contributor'   => [ 'label' => 'Contributor',    'desc' => 'Can write but not publish',         'icon' => '👤', 'warn' => true  ],
-        'subscriber'    => [ 'label' => 'Subscriber',     'desc' => 'Registered users only',             'icon' => '👁', 'warn' => true  ],
+        'administrator' => [ 'label' => 'Administrator',  'desc' => 'Full site admin access',            'icon' => 'shield', 'warn' => false ],
+        'editor'        => [ 'label' => 'Editor',         'desc' => 'Can manage all posts and pages',    'icon' => 'pencil', 'warn' => true  ],
+        'author'        => [ 'label' => 'Author',         'desc' => 'Can publish their own posts',       'icon' => 'file-text', 'warn' => true  ],
+        'contributor'   => [ 'label' => 'Contributor',    'desc' => 'Can write but not publish',         'icon' => 'user', 'warn' => true  ],
+        'subscriber'    => [ 'label' => 'Subscriber',     'desc' => 'Registered users only',             'icon' => 'eye', 'warn' => true  ],
       ];
       ?>
       <div class="wpwaf-st-row">
@@ -39,12 +39,12 @@ $s        = $settings; // passed from render_settings_page()
               <input type="radio" name="st-minimum-role" value="<?php echo esc_attr( $role_key ); ?>"
                      id="st-role-<?php echo esc_attr( $role_key ); ?>"
                      <?php checked( $current_role, $role_key ); ?>>
-              <span class="wpwaf-st-role-icon"><?php echo esc_html( $role['icon'] ); ?></span>
+              <span class="wpwaf-st-role-icon"><?php echo WMFC_Icons::svg( $role['icon'] ); ?></span>
               <span class="wpwaf-st-role-info">
                 <strong><?php echo esc_html( $role['label'] ); ?></strong>
                 <span><?php echo esc_html( $role['desc'] ); ?></span>
                 <?php if ( $role['warn'] ) : ?>
-                <span class="wpwaf-st-role-warn">⚠ Not recommended for security plugins</span>
+                <span class="wpwaf-st-role-warn"><?php echo WMFC_Icons::svg( 'alert' ); ?> Not recommended for security plugins</span>
                 <?php endif; ?>
               </span>
             </label>
@@ -94,7 +94,7 @@ $s        = $settings; // passed from render_settings_page()
   <!-- ── User Access ───────────────────────────────────────────────────────── -->
   <div class="wpwaf-st-section">
     <div class="wpwaf-st-section-header">
-      <span class="wpwaf-st-section-icon">👥</span>
+      <span class="wpwaf-st-section-icon"><?php echo WMFC_Icons::svg( 'users' ); ?></span>
       <h2>User Access</h2>
     </div>
     <div class="wpwaf-st-section-body">

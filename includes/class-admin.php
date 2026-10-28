@@ -171,6 +171,8 @@ class WMFC_Admin {
 				'window.cfWAF = ' . wp_json_encode( self::js_data() ) . ';',
 				'before'
 			);
+			// Icon helpers (SVG icons instead of emoji).
+			wp_add_inline_script( 'wmfc-admin', WMFC_Icons::script(), 'before' );
 		}
 
 		// Settings screen.
@@ -199,6 +201,7 @@ class WMFC_Admin {
 				) . ';',
 				'before'
 			);
+			wp_add_inline_script( 'wmfc-settings', WMFC_Icons::script(), 'before' );
 		}
 
 		// About screen.

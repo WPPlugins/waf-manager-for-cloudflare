@@ -45,10 +45,10 @@ qs('#wpwaf-st-test-conn')?.addEventListener('click', function(){
     btn.disabled = false; btn.textContent = 'Test Connection';
     if (r.success) {
       res.style.color = '#059669';
-      res.textContent = '✓ Connected: ' + r.data.account + ' · ' + r.data.zone_count + ' zone' + (r.data.zone_count !== 1 ? 's' : '');
+      wmfcSetText(res, 'check', 'Connected: ' + r.data.account + ' · ' + r.data.zone_count + ' zone' + (r.data.zone_count !== 1 ? 's' : ''));
     } else {
       res.style.color = '#dc2626';
-      res.textContent = '✗ ' + (r.data?.message || 'Connection failed');
+      wmfcSetText(res, 'x', (r.data?.message || 'Connection failed'));
     }
   });
 });
@@ -63,9 +63,9 @@ qs('#wpwaf-save-access-users')?.addEventListener('click', function(){
   ajax('wmfc_save_access_users', { user_ids: JSON.stringify(ids) }, (res) => {
     btn.disabled = false; btn.textContent = 'Save Access Settings';
     if (res.success){
-      msg.textContent = '✓ Access settings saved'; msg.className = 'wpwaf-st-save-msg ok';
+      wmfcSetText(msg, 'check', 'Access settings saved'); msg.className = 'wpwaf-st-save-msg ok';
     } else {
-      msg.textContent = '✗ ' + (res.data?.message || 'Save failed'); msg.className = 'wpwaf-st-save-msg err';
+      wmfcSetText(msg, 'x', (res.data?.message || 'Save failed')); msg.className = 'wpwaf-st-save-msg err';
     }
   });
 });
@@ -89,12 +89,12 @@ qs('#wpwaf-st-save')?.addEventListener('click', function(){
     btn.disabled    = false;
     btn.textContent = 'Save Settings';
     if (res.success){
-      msg.textContent = '✓ Settings saved';
+      wmfcSetText(msg, 'check', 'Settings saved');
       msg.className   = 'wpwaf-st-save-msg ok';
       // Reload after short delay so admin bar / menu changes take effect
       setTimeout(() => window.location.reload(), 800);
     } else {
-      msg.textContent = '✗ ' + (res.data?.message || 'Save failed');
+      wmfcSetText(msg, 'x', (res.data?.message || 'Save failed'));
       msg.className   = 'wpwaf-st-save-msg err';
     }
   });
