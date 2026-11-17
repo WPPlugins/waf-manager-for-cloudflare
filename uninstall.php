@@ -11,19 +11,19 @@
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 // Load just enough to read the setting — no full plugin bootstrap needed.
-$settings = get_option( 'wmfc_plugin_settings', [] );
-$keep     = isset( $settings['keep_data_on_uninstall'] )
-    ? (bool) $settings['keep_data_on_uninstall']
+$wmfc_settings = get_option( 'wmfc_plugin_settings', [] );
+$wmfc_keep     = isset( $wmfc_settings['keep_data_on_uninstall'] )
+    ? (bool) $wmfc_settings['keep_data_on_uninstall']
     : true; // default: keep data, fail-safe
 
-if ( $keep ) {
+if ( $wmfc_keep ) {
     // User chose to keep data — do nothing.
     return;
 }
 
 // ── Delete all plugin data ────────────────────────────────────────────────────
 
-$options_to_delete = [
+$wmfc_options_to_delete = [
     // Accounts & credentials
     'wmfc_accounts',
     'wmfc_active_account',
@@ -40,17 +40,17 @@ $options_to_delete = [
     'wmfc_plugin_settings',
 ];
 
-foreach ( $options_to_delete as $option ) {
-    delete_option( $option );
+foreach ( $wmfc_options_to_delete as $wmfc_option ) {
+    delete_option( $wmfc_option );
 }
 
 // Multisite: remove options from every sub-site.
 if ( is_multisite() ) {
-    $sites = get_sites( [ 'number' => 0, 'fields' => 'ids' ] );
-    foreach ( $sites as $site_id ) {
-        switch_to_blog( $site_id );
-        foreach ( $options_to_delete as $option ) {
-            delete_option( $option );
+    $wmfc_sites = get_sites( [ 'number' => 0, 'fields' => 'ids' ] );
+    foreach ( $wmfc_sites as $wmfc_site_id ) {
+        switch_to_blog( $wmfc_site_id );
+        foreach ( $wmfc_options_to_delete as $wmfc_option ) {
+            delete_option( $wmfc_option );
         }
         restore_current_blog();
     }

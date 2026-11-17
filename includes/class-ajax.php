@@ -5,8 +5,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Registers and handles all wp_ajax_* actions for the plugin.
- * Every public handler calls $this->check() first, which verifies the nonce
- * and confirms the user has manage_options capability.
+ * Every public handler first verifies the nonce (check_ajax_referer) and then
+ * calls $this->require_access(), which confirms the user may use the plugin.
  */
 class WMFC_Ajax {
 
@@ -36,8 +36,7 @@ class WMFC_Ajax {
 
 	// ── Security gate ──────────────────────────────────────────────────────────
 
-	private function check(): void {
-		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+	private function require_access(): void {
 		if ( ! WMFC_Access::current_user_can() ) {
 			wp_send_json_error( [ 'message' => 'Insufficient permissions.' ], 403 );
 			wp_die();
@@ -51,8 +50,19 @@ class WMFC_Ajax {
 	 * the API path.
 	 */
 	private function cf_id( string $key ): string {
-		$id = strtolower( trim( (string) wp_unslash( $_POST[ $key ] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in check().
+		$id = isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? sanitize_key( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Callers verify the nonce first.
 		return preg_match( '/^[a-f0-9]{32}$/', $id ) ? $id : '';
+	}
+
+	/**
+	 * A JSON payload from $_POST, decoded (null when missing or not valid).
+	 * The caller sanitizes the decoded data (sanitize_settings() and similar)
+	 * before it is used or stored.
+	 */
+	private function post_json( string $key ): mixed {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Callers verify the nonce first; the JSON is sanitized after decoding.
+		$raw = isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? wp_unslash( $_POST[ $key ] ) : '';
+		return $raw === '' ? null : json_decode( $raw, true );
 	}
 
 	/** Die immediately without any output if the check fails. */
@@ -66,12 +76,13 @@ class WMFC_Ajax {
 	// ── Account handlers ───────────────────────────────────────────────────────
 
 	public function verify_credentials(): void {
-		$this->check();
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
 
-		$method     = sanitize_text_field( $_POST['auth_method'] ?? 'token' );
-		$expiry     = max( 0, (int) ( $_POST['expiry'] ?? 0 ) );
-		$label      = sanitize_text_field( $_POST['label'] ?? '' );
-		$account_id = sanitize_text_field( $_POST['account_id'] ?? '' );
+		$method     = sanitize_key( wp_unslash( $_POST['auth_method'] ?? 'token' ) );
+		$expiry     = absint( wp_unslash( $_POST['expiry'] ?? 0 ) );
+		$label      = sanitize_text_field( wp_unslash( $_POST['label'] ?? '' ) );
+		$account_id = sanitize_text_field( wp_unslash( $_POST['account_id'] ?? '' ) );
 		// Single-account mode: if not editing a specific account, reuse the existing
 		// connected account so new credentials overwrite it rather than adding another.
 		if ( $account_id === '' ) {
@@ -80,8 +91,8 @@ class WMFC_Ajax {
 		$expires_at = $expiry > 0 ? time() + $expiry : 0;
 
 		if ( $method === 'key' ) {
-			$email   = sanitize_email( $_POST['email'] ?? '' );
-			$api_key = sanitize_text_field( $_POST['api_key'] ?? '' );
+			$email   = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+			$api_key = sanitize_text_field( wp_unslash( $_POST['api_key'] ?? '' ) );
 
 			if ( empty( $email ) || empty( $api_key ) ) {
 				wp_send_json_error( [ 'message' => 'Email and API Key are required.' ] );
@@ -106,7 +117,7 @@ class WMFC_Ajax {
 			] );
 
 		} else {
-			$token = sanitize_text_field( $_POST['api_token'] ?? '' );
+			$token = sanitize_text_field( wp_unslash( $_POST['api_token'] ?? '' ) );
 
 			// If the field contains our masked placeholder, re-use the stored token.
 			if ( empty( $token ) || str_contains( $token, '****' ) ) {
@@ -152,8 +163,9 @@ class WMFC_Ajax {
 
 	/** Disconnect the connected Cloudflare account. */
 	public function delete_account(): void {
-		$this->check();
-		$id = sanitize_text_field( $_POST['account_id'] ?? '' );
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$id = sanitize_text_field( wp_unslash( $_POST['account_id'] ?? '' ) );
 		if ( empty( $id ) ) {
 			wp_send_json_error( [ 'message' => 'No account ID provided.' ] );
 			wp_die();
@@ -167,7 +179,8 @@ class WMFC_Ajax {
 	}
 
 	public function list_zones(): void {
-		$this->check();
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
 		$this->require_active_account();
 		$result = WMFC_Accounts::api()->list_zones();
 		$result['success'] ? wp_send_json_success( $result ) : wp_send_json_error( $result );
@@ -177,7 +190,8 @@ class WMFC_Ajax {
 	// ── WAF rule handlers ──────────────────────────────────────────────────────
 
 	public function deploy_rules(): void {
-		$this->check();
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
 		$this->require_active_account();
 
 		$zone_ids = [];
@@ -189,8 +203,7 @@ class WMFC_Ajax {
 			wp_die();
 		}
 
-		$settings_raw = wp_unslash( $_POST['settings'] ?? '' );
-		$settings     = json_decode( $settings_raw, associative: true );
+		$settings = $this->post_json( 'settings' );
 		if ( ! is_array( $settings ) ) {
 			$settings = get_option( 'wmfc_rule_settings', WMFC_Rule_Builder::default_settings() );
 		}
@@ -209,7 +222,7 @@ class WMFC_Ajax {
 			wp_die();
 		}
 
-		$replace_all = ( $_POST['replace_all'] ?? '' ) === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in check().
+		$replace_all = '1' === sanitize_text_field( wp_unslash( $_POST['replace_all'] ?? '' ) );
 		$api         = WMFC_Accounts::api();
 		$results     = [];
 		foreach ( $zone_ids as $zone_id ) {
@@ -227,7 +240,8 @@ class WMFC_Ajax {
 	}
 
 	public function list_zone_rules(): void {
-		$this->check();
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
 		$this->require_active_account();
 		$zone_id = $this->cf_id( 'zone_id' );
 		if ( empty( $zone_id ) ) {
@@ -240,9 +254,9 @@ class WMFC_Ajax {
 	}
 
 	public function save_settings(): void {
-		$this->check();
-		$settings_raw = wp_unslash( $_POST['settings'] ?? '' );
-		$settings     = json_decode( $settings_raw, associative: true );
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$settings = $this->post_json( 'settings' );
 		if ( ! is_array( $settings ) ) {
 			wp_send_json_error( [ 'message' => 'Invalid settings payload.' ] );
 			wp_die();
@@ -261,8 +275,9 @@ class WMFC_Ajax {
 	 * saved and returned for the screen.
 	 */
 	public function import_settings(): void {
-		$this->check();
-		$data = json_decode( wp_unslash( $_POST['file'] ?? '' ), associative: true ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked in check(); decoded JSON is sanitised below.
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$data = $this->post_json( 'file' );
 		if ( ! is_array( $data ) ) {
 			wp_send_json_error( [ 'message' => 'That file is not valid JSON.' ] );
 			wp_die();
@@ -293,16 +308,17 @@ class WMFC_Ajax {
 
 	/** Hides the "rules updated" notice on the WAF Rules screen. */
 	public function dismiss_rules_notice(): void {
-		$this->check();
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
 		delete_option( 'wmfc_rules_moved_agents' );
 		wp_send_json_success();
 		wp_die();
 	}
 
 	public function preview_rules(): void {
-		$this->check();
-		$settings_raw = wp_unslash( $_POST['settings'] ?? '' );
-		$settings     = json_decode( $settings_raw, associative: true );
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$settings = $this->post_json( 'settings' );
 		if ( ! is_array( $settings ) ) {
 			$settings = WMFC_Rule_Builder::default_settings();
 		}
@@ -312,45 +328,12 @@ class WMFC_Ajax {
 		wp_die();
 	}
 
-	// ── DNS handlers ───────────────────────────────────────────────────────────
-
-	// ── Per-account API helper ────────────────────────────────────────────────
-
-	/**
-	 * Return a WMFC_API instance for a specific plugin account ID.
-	 * Returns null if the account is not found.
-	 */
-	private function api_for( string $plugin_account_id ): ?WMFC_API {
-		if ( empty( $plugin_account_id ) ) return null;
-		$accounts = WMFC_Accounts::all();
-		foreach ( $accounts as $acc ) {
-			if ( ( $acc['id'] ?? '' ) !== $plugin_account_id ) continue;
-			return new WMFC_API(
-				auth_method: $acc['auth_method'] ?? 'token',
-				api_token:   $acc['api_token']   ?? '',
-				email:       $acc['email']        ?? '',
-				api_key:     $acc['api_key']      ?? '',
-			);
-		}
-		return null;
-	}
-
-	/**
-	 * Detect if an API error is a permissions/auth issue.
-	 */
-	private function is_permission_error( string $message ): bool {
-		$signals = [ '403', '10000', '9109', 'Authentication', 'Unauthorized', 'permission', 'Forbidden', 'not authorized', 'access' ];
-		foreach ( $signals as $s ) {
-			if ( stripos( $message, $s ) !== false ) return true;
-		}
-		return false;
-	}
-
 	// ── Plugin settings ────────────────────────────────────────────────────────
 
 	public function save_plugin_settings(): void {
-		$this->check();
-		$raw = json_decode( wp_unslash( $_POST['settings'] ?? '{}' ), associative: true );
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$raw = $this->post_json( 'settings' );
 		if ( ! is_array( $raw ) ) {
 			wp_send_json_error( [ 'message' => 'Invalid settings payload.' ] );
 			wp_die();
@@ -364,9 +347,9 @@ class WMFC_Ajax {
 	// ── Access control ─────────────────────────────────────────────────────────
 
 	public function save_access_users(): void {
-		$this->check();
-		$raw      = wp_unslash( $_POST['user_ids'] ?? '[]' );
-		$user_ids = json_decode( $raw, true );
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$user_ids = $this->post_json( 'user_ids' );
 		if ( ! is_array( $user_ids ) ) {
 			wp_send_json_error( [ 'message' => 'Invalid payload.' ] ); wp_die();
 		}
@@ -384,7 +367,8 @@ class WMFC_Ajax {
 	// ── Test connection ────────────────────────────────────────────────────────
 
 	public function test_connection(): void {
-		$this->check();
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
 		$active = WMFC_Accounts::active();
 		if ( ! $active ) {
 			wp_send_json_error( [ 'message' => 'No account connected.' ] ); wp_die();

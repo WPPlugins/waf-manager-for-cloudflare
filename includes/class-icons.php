@@ -120,6 +120,37 @@ final class WMFC_Icons {
 	}
 
 	/**
+	 * SVG elements and attributes the icons use, for wp_kses(). Attribute
+	 * names are lower case because wp_kses() compares them that way; browsers
+	 * restore the SVG spelling (viewBox, clipPath) when they parse the page.
+	 */
+	public static function allowed_html(): array {
+		return [
+			'svg'      => [ 'class' => true, 'width' => true, 'height' => true, 'viewbox' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true, 'stroke-linecap' => true, 'stroke-linejoin' => true, 'aria-hidden' => true, 'focusable' => true ],
+			'defs'     => [],
+			'clippath' => [ 'id' => true ],
+			'path'     => [ 'd' => true, 'class' => true, 'fill' => true, 'fill-rule' => true, 'clip-path' => true ],
+			'circle'   => [ 'cx' => true, 'cy' => true, 'r' => true, 'fill' => true ],
+			'rect'     => [ 'x' => true, 'y' => true, 'width' => true, 'height' => true, 'rx' => true, 'ry' => true, 'fill' => true ],
+		];
+	}
+
+	/** Prints an icon (see svg()). */
+	public static function render( string $name, string $class = '' ): void {
+		echo wp_kses( self::svg( $name, $class ), self::allowed_html() );
+	}
+
+	/** Prints an About screen icon (see about()). */
+	public static function render_about( string $name, int $size = 20 ): void {
+		echo wp_kses( self::about( $name, $size ), self::allowed_html() );
+	}
+
+	/** Prints a Quick Pick region map (see region()). */
+	public static function render_region( string $region ): void {
+		echo wp_kses( self::region( $region ), self::allowed_html() );
+	}
+
+	/**
 	 * JavaScript helpers for the plugin's scripts. Added with
 	 * wp_add_inline_script( ..., 'before' ) so they exist before the script runs.
 	 */

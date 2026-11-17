@@ -228,6 +228,25 @@ class WMFC_Admin {
 		} );
 	}
 
+	/**
+	 * Help and dashboard links on cloudflare.com. Plugin Check reports every
+	 * cloudflare.com address as offloaded content; these are links people
+	 * click, nothing is loaded from them.
+	 */
+	public static function cf_url( string $key ): string {
+		// phpcs:disable PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Links people click; nothing is loaded from Cloudflare.
+		$urls = [
+			'api-tokens'      => 'https://dash.cloudflare.com/profile/api-tokens',
+			'waf-docs'        => 'https://developers.cloudflare.com/waf/',
+			'custom-rules'    => 'https://developers.cloudflare.com/waf/custom-rules/',
+			'rules-language'  => 'https://developers.cloudflare.com/ruleset-engine/rules-language/',
+			'verified-bots'   => 'https://developers.cloudflare.com/bots/concepts/bot/',
+			'radar-bots'      => 'https://radar.cloudflare.com/traffic/verified-bots',
+		];
+		// phpcs:enable PluginCheck.CodeAnalysis.Offloading.OffloadedContent
+		return $urls[ $key ] ?? '';
+	}
+
 	public function render_page(): void {
 		$accounts    = WMFC_Accounts::all();
 		$active      = WMFC_Accounts::active();

@@ -1,6 +1,6 @@
 <?php
 defined( 'ABSPATH' ) || exit;
-$s        = $settings; // passed from render_settings_page()
+$wmfc_s        = $settings; // passed from render_settings_page()
 ?>
 
 <div class="wpwaf-st-wrap">
@@ -12,14 +12,14 @@ $s        = $settings; // passed from render_settings_page()
   <!-- ── Access Control ────────────────────────────────────────────────────── -->
   <div class="wpwaf-st-section">
     <div class="wpwaf-st-section-header">
-      <span class="wpwaf-st-section-icon"><?php echo WMFC_Icons::svg( 'lock' ); ?></span>
+      <span class="wpwaf-st-section-icon"><?php WMFC_Icons::render( 'lock' ); ?></span>
       <h2>Access Control</h2>
     </div>
     <div class="wpwaf-st-section-body">
 
       <?php
-      $current_role = $s['minimum_role'] ?? 'administrator';
-      $roles = [
+      $wmfc_current_role = $wmfc_s['minimum_role'] ?? 'administrator';
+      $wmfc_roles = [
         'administrator' => [ 'label' => 'Administrator',  'desc' => 'Full site admin access',            'icon' => 'shield', 'warn' => false ],
         'editor'        => [ 'label' => 'Editor',         'desc' => 'Can manage all posts and pages',    'icon' => 'pencil', 'warn' => true  ],
         'author'        => [ 'label' => 'Author',         'desc' => 'Can publish their own posts',       'icon' => 'file-text', 'warn' => true  ],
@@ -34,17 +34,17 @@ $s        = $settings; // passed from render_settings_page()
         </div>
         <div class="wpwaf-st-control">
           <div class="wpwaf-st-role-grid">
-            <?php foreach ( $roles as $role_key => $role ) : ?>
-            <label class="wpwaf-st-role-option <?php echo $role['warn'] ? 'warn' : ''; ?>">
-              <input type="radio" name="st-minimum-role" value="<?php echo esc_attr( $role_key ); ?>"
-                     id="st-role-<?php echo esc_attr( $role_key ); ?>"
-                     <?php checked( $current_role, $role_key ); ?>>
-              <span class="wpwaf-st-role-icon"><?php echo WMFC_Icons::svg( $role['icon'] ); ?></span>
+            <?php foreach ( $wmfc_roles as $wmfc_role_key => $wmfc_role ) : ?>
+            <label class="wpwaf-st-role-option <?php echo $wmfc_role['warn'] ? 'warn' : ''; ?>">
+              <input type="radio" name="st-minimum-role" value="<?php echo esc_attr( $wmfc_role_key ); ?>"
+                     id="st-role-<?php echo esc_attr( $wmfc_role_key ); ?>"
+                     <?php checked( $wmfc_current_role, $wmfc_role_key ); ?>>
+              <span class="wpwaf-st-role-icon"><?php WMFC_Icons::render( $wmfc_role['icon'] ); ?></span>
               <span class="wpwaf-st-role-info">
-                <strong><?php echo esc_html( $role['label'] ); ?></strong>
-                <span><?php echo esc_html( $role['desc'] ); ?></span>
-                <?php if ( $role['warn'] ) : ?>
-                <span class="wpwaf-st-role-warn"><?php echo WMFC_Icons::svg( 'alert' ); ?> Not recommended for security plugins</span>
+                <strong><?php echo esc_html( $wmfc_role['label'] ); ?></strong>
+                <span><?php echo esc_html( $wmfc_role['desc'] ); ?></span>
+                <?php if ( $wmfc_role['warn'] ) : ?>
+                <span class="wpwaf-st-role-warn"><?php WMFC_Icons::render( 'alert' ); ?> Not recommended for security plugins</span>
                 <?php endif; ?>
               </span>
             </label>
@@ -61,11 +61,11 @@ $s        = $settings; // passed from render_settings_page()
         <div class="wpwaf-st-control">
           <div class="wpwaf-st-toggle-row">
             <label class="wpwaf-st-switch">
-              <input type="checkbox" id="st-keep-data" <?php checked( $s['keep_data_on_uninstall'] ); ?>>
+              <input type="checkbox" id="st-keep-data" <?php checked( $wmfc_s['keep_data_on_uninstall'] ); ?>>
               <span class="wpwaf-st-slider"></span>
             </label>
             <span class="wpwaf-st-switch-label" id="st-keep-data-lbl">
-              <?php echo $s['keep_data_on_uninstall'] ? 'Keep data' : 'Delete data on uninstall'; ?>
+              <?php echo $wmfc_s['keep_data_on_uninstall'] ? 'Keep data' : 'Delete data on uninstall'; ?>
             </span>
           </div>
         </div>
@@ -94,7 +94,7 @@ $s        = $settings; // passed from render_settings_page()
   <!-- ── User Access ───────────────────────────────────────────────────────── -->
   <div class="wpwaf-st-section">
     <div class="wpwaf-st-section-header">
-      <span class="wpwaf-st-section-icon"><?php echo WMFC_Icons::svg( 'users' ); ?></span>
+      <span class="wpwaf-st-section-icon"><?php WMFC_Icons::render( 'users' ); ?></span>
       <h2>User Access</h2>
     </div>
     <div class="wpwaf-st-section-body">
@@ -106,32 +106,32 @@ $s        = $settings; // passed from render_settings_page()
         </div>
         <div class="wpwaf-st-control">
           <?php
-          $admin_users  = WMFC_Access::admin_users();
-          $allowed_ids  = WMFC_Access::allowed_ids();
-          $current_uid  = get_current_user_id();
-          $is_super     = is_multisite() && is_super_admin();
+          $wmfc_admin_users  = WMFC_Access::admin_users();
+          $wmfc_allowed_ids  = WMFC_Access::allowed_ids();
+          $wmfc_current_uid  = get_current_user_id();
+          $wmfc_is_super     = is_multisite() && is_super_admin();
           ?>
           <div class="wpwaf-st-user-list" id="wpwaf-user-access-list">
-            <?php foreach ( $admin_users as $u ) :
-              $uid      = (int) $u->ID;
-              $is_self  = $uid === $current_uid;
-              $is_super_user = is_multisite() && is_super_admin( $uid );
-              $checked  = empty( $allowed_ids ) || in_array( $uid, $allowed_ids, true );
-              $locked   = $is_self || $is_super_user;
+            <?php foreach ( $wmfc_admin_users as $wmfc_u ) :
+              $wmfc_uid      = (int) $wmfc_u->ID;
+              $wmfc_is_self  = $wmfc_uid === $wmfc_current_uid;
+              $wmfc_is_super_user = is_multisite() && is_super_admin( $wmfc_uid );
+              $wmfc_checked  = empty( $wmfc_allowed_ids ) || in_array( $wmfc_uid, $wmfc_allowed_ids, true );
+              $wmfc_locked   = $wmfc_is_self || $wmfc_is_super_user;
             ?>
-            <label class="wpwaf-st-user-option <?php echo $locked ? 'locked' : ''; ?>">
+            <label class="wpwaf-st-user-option <?php echo $wmfc_locked ? 'locked' : ''; ?>">
               <input type="checkbox"
                      class="wpwaf-user-access-cb"
-                     value="<?php echo esc_attr( $uid ); ?>"
-                     <?php checked( $checked ); ?>
-                     <?php disabled( $locked ); ?>>
+                     value="<?php echo esc_attr( $wmfc_uid ); ?>"
+                     <?php checked( $wmfc_checked ); ?>
+                     <?php disabled( $wmfc_locked ); ?>>
               <span class="wpwaf-st-user-info">
-                <strong><?php echo esc_html( $u->display_name ); ?></strong>
-                <span><?php echo esc_html( $u->user_email ); ?></span>
+                <strong><?php echo esc_html( $wmfc_u->display_name ); ?></strong>
+                <span><?php echo esc_html( $wmfc_u->user_email ); ?></span>
               </span>
-              <?php if ( $is_self ) : ?>
+              <?php if ( $wmfc_is_self ) : ?>
                 <span class="wpwaf-st-user-tag">You</span>
-              <?php elseif ( $is_super_user ) : ?>
+              <?php elseif ( $wmfc_is_super_user ) : ?>
                 <span class="wpwaf-st-user-tag">Super Admin</span>
               <?php endif; ?>
             </label>

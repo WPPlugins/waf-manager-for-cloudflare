@@ -4,7 +4,7 @@ Tags: waf, firewall, security, cloudflare, hardening
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.26
+Stable tag: 1.0.27
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,14 @@ By default all plugin data is kept, which is safe for testing or temporary remov
 
 == Changelog ==
 
+= 1.0.27 =
+* Changed: code review against WordPress Plugin Check 2.2. The plugin now passes every check, including the security, performance, accessibility and experimental checks.
+* Changed: every AJAX request checks its security nonce in the handler itself, and every submitted value is unslashed and sanitized before use.
+* Fixed: an email address or label containing an apostrophe is saved without an extra backslash.
+* Fixed: a Cloudflare error message shown when zones cannot load is escaped before it is displayed.
+* Changed: icons and the account name on the plugin screens are escaped on output, and account expiry dates use your site's time zone.
+* Changed: "Tested up to" is declared only in readme.txt, as WordPress.org now requires.
+
 = 1.0.26 =
 * Changed: every emoji on the WAF Rules, Settings and About screens is now an SVG icon that follows the text color, so the screens look the same on Windows, Mac and every browser instead of showing letters or empty boxes.
 * Added: every country in the Rule 4 country picker shows its flag. Flags are images bundled with the plugin.
@@ -193,6 +201,9 @@ By default all plugin data is kept, which is safe for testing or temporary remov
 * Initial WordPress.org release.
 
 == Upgrade Notice ==
+
+= 1.0.27 =
+Security hardening and code quality: passes every WordPress Plugin Check test. No changes to your rules or settings.
 
 = 1.0.26 =
 WAF rules updated to the October 24, 2026 wafrules.com release: curl blocking in Rule 2, three attack hosting networks in Rule 3 and the latest WP Umbrella IPs. Your settings are updated automatically; deploy again to apply them. Also adds SVG icons, country flags and region maps.

@@ -36,24 +36,24 @@
 				<div style="margin-bottom:18px;">
 					<p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;margin:0 0 10px;">Connected Account</p>
 					<div class="cfwaf-accounts-list" id="cfwaf-accounts-list">
-						<?php foreach ( $accounts as $acc ) :
-							$is_active    = ( $acc['id'] === $active_id );
-							$is_constant  = ! empty( $acc['_constant'] );
-							$acc_label    = esc_html( $acc['label'] ?? 'Unnamed Account' );
-							$acc_method   = $acc['auth_method'] === 'key' ? 'Email + Key' : 'API Token';
-							$acc_expires  = (int) ( $acc['expires_at'] ?? 0 );
-							$acc_meta     = $acc_method . ( $is_constant ? ' · Defined in wp-config.php' : ( $acc_expires > 0 ? ' · Expires ' . date( 'M j', $acc_expires ) : ' · Saved forever' ) );
+						<?php foreach ( $accounts as $wmfc_acc ) :
+							$wmfc_is_active    = ( $wmfc_acc['id'] === $active_id );
+							$wmfc_is_constant  = ! empty( $wmfc_acc['_constant'] );
+							$wmfc_acc_label    = (string) ( $wmfc_acc['label'] ?? 'Unnamed Account' );
+							$wmfc_acc_method   = $wmfc_acc['auth_method'] === 'key' ? 'Email + Key' : 'API Token';
+							$wmfc_acc_expires  = (int) ( $wmfc_acc['expires_at'] ?? 0 );
+							$wmfc_acc_meta     = $wmfc_acc_method . ( $wmfc_is_constant ? ' · Defined in wp-config.php' : ( $wmfc_acc_expires > 0 ? ' · Expires ' . wp_date( 'M j', $wmfc_acc_expires ) : ' · Saved forever' ) );
 						?>
-						<div class="cfwaf-account-item<?php echo $is_active ? ' active-account' : ''; ?>" data-account-id="<?php echo esc_attr( $acc['id'] ); ?>">
+						<div class="cfwaf-account-item<?php echo $wmfc_is_active ? ' active-account' : ''; ?>" data-account-id="<?php echo esc_attr( $wmfc_acc['id'] ); ?>">
 							<div>
-								<div class="cfwaf-account-item-name" id="cfwaf-acct-label-<?php echo esc_attr( $acc['id'] ); ?>"><?php echo $acc_label; ?></div>
-								<div class="cfwaf-account-item-meta"><?php echo esc_html( $acc_meta ); ?></div>
+								<div class="cfwaf-account-item-name" id="cfwaf-acct-label-<?php echo esc_attr( $wmfc_acc['id'] ); ?>"><?php echo esc_html( $wmfc_acc_label ); ?></div>
+								<div class="cfwaf-account-item-meta"><?php echo esc_html( $wmfc_acc_meta ); ?></div>
 							</div>
-							<span class="cfwaf-account-badge<?php echo $is_active ? ' active' : ''; ?>"><?php echo $is_active ? 'Active' : 'Inactive'; ?></span>
+							<span class="cfwaf-account-badge<?php echo $wmfc_is_active ? ' active' : ''; ?>"><?php echo $wmfc_is_active ? 'Active' : 'Inactive'; ?></span>
 							<div class="cfwaf-account-item-actions">
-								<?php if ( ! $is_constant ) : ?>
-									<button type="button" class="cfwaf-btn-account-edit" style="background:#3B8BD4;color:#fff;border:none;border-radius:5px;padding:4px 12px;font-size:11px;font-weight:600;cursor:pointer;" data-edit-id="<?php echo esc_attr( $acc['id'] ); ?>">Edit</button>
-									<button type="button" class="cfwaf-btn-account-delete" data-account-id="<?php echo esc_attr( $acc['id'] ); ?>">Remove</button>
+								<?php if ( ! $wmfc_is_constant ) : ?>
+									<button type="button" class="cfwaf-btn-account-edit" style="background:#3B8BD4;color:#fff;border:none;border-radius:5px;padding:4px 12px;font-size:11px;font-weight:600;cursor:pointer;" data-edit-id="<?php echo esc_attr( $wmfc_acc['id'] ); ?>">Edit</button>
+									<button type="button" class="cfwaf-btn-account-delete" data-account-id="<?php echo esc_attr( $wmfc_acc['id'] ); ?>">Remove</button>
 								<?php else : ?>
 									<span style="font-size:11px;color:#888;font-style:italic;">Read-only</span>
 								<?php endif; ?>
@@ -92,7 +92,7 @@
 
 						<!-- API Token panel -->
 						<div class="cfwaf-auth-panel" id="cfwaf-auth-token" <?php echo $auth_method === 'key' ? 'style="display:none"' : ''; ?>>
-							<p class="cfwaf-hint">Requires <strong>Zone &rarr; WAF &rarr; Edit</strong> and <strong>Zone &rarr; Zone &rarr; Read</strong> permissions. <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener">Create token &rarr;</a></p>
+							<p class="cfwaf-hint">Requires <strong>Zone &rarr; WAF &rarr; Edit</strong> and <strong>Zone &rarr; Zone &rarr; Read</strong> permissions. <a href="<?php echo esc_url( WMFC_Admin::cf_url( 'api-tokens' ) ); ?>" target="_blank" rel="noopener">Create token &rarr;</a></p>
 							<div class="cfwaf-form-field">
 								<label class="cfwaf-form-label" for="cfwaf-api-token">API Token</label>
 								<input type="password" id="cfwaf-api-token" class="cfwaf-input" placeholder="Paste your Cloudflare API token&hellip;" value="" autocomplete="new-password">
@@ -114,7 +114,7 @@
 
 						<!-- Email + Key panel -->
 						<div class="cfwaf-auth-panel" id="cfwaf-auth-key" <?php echo $auth_method !== 'key' ? 'style="display:none"' : ''; ?>>
-							<p class="cfwaf-hint">API Token is recommended. Global API Key grants full account access. <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener">Find your key &rarr;</a></p>
+							<p class="cfwaf-hint">API Token is recommended. Global API Key grants full account access. <a href="<?php echo esc_url( WMFC_Admin::cf_url( 'api-tokens' ) ); ?>" target="_blank" rel="noopener">Find your key &rarr;</a></p>
 							<div class="cfwaf-cred-grid">
 								<div class="cfwaf-form-field">
 									<label class="cfwaf-form-label" for="cfwaf-email">Cloudflare Account Email</label>
@@ -192,11 +192,11 @@
 		<div class="cfwaf-tab-content active" id="cfwaf-tab-rules">
 
 			<?php
-			$moved_agents = get_option( 'wmfc_rules_moved_agents', [] );
-			if ( is_array( $moved_agents ) && $moved_agents ) : ?>
+			$wmfc_moved_agents = get_option( 'wmfc_rules_moved_agents', [] );
+			if ( is_array( $wmfc_moved_agents ) && $wmfc_moved_agents ) : ?>
 			<div class="cfwaf-notice cfwaf-notice-info cfwaf-rules-moved" id="cfwaf-rules-moved">
 				<p><strong>WAF rules updated to the October 2026 ruleset.</strong> Rule 1 no longer allows services by user agent, because a user agent is easy to fake. Services Cloudflare verifies are covered by &ldquo;Allow every Cloudflare verified bot&rdquo;, and services with a published IP list now have their own switch.</p>
-				<p>So nothing stops working, these user agents were moved to <strong>Custom User Agents to Allow</strong> in your saved settings: <?php echo implode( ', ', array_map( static fn( $ua ) => '<code>' . esc_html( (string) $ua ) . '</code>', $moved_agents ) ); ?>. Remove any you don&rsquo;t need, and add those services&rsquo; server IPs under <strong>Your server IPs</strong> instead where you can. Deploy again to apply the new rules.</p>
+				<p>So nothing stops working, these user agents were moved to <strong>Custom User Agents to Allow</strong> in your saved settings: <?php foreach ( array_values( $wmfc_moved_agents ) as $wmfc_i => $wmfc_ua ) : ?><?php echo $wmfc_i ? ', ' : ''; ?><code><?php echo esc_html( (string) $wmfc_ua ); ?></code><?php endforeach; ?>. Remove any you don&rsquo;t need, and add those services&rsquo; server IPs under <strong>Your server IPs</strong> instead where you can. Deploy again to apply the new rules.</p>
 				<button type="button" class="cfwaf-btn cfwaf-btn-sm" id="cfwaf-rules-moved-dismiss">Got it</button>
 			</div>
 			<?php endif; ?>
@@ -227,7 +227,7 @@
 						<p class="cfwaf-hint" id="cfwaf-cat-hint">The categories below are only used when &ldquo;Allow every Cloudflare verified bot&rdquo; is off.</p>
 						<div class="cfwaf-cat-grid" id="cfwaf-cat-grid">
 							<?php
-							$cats = [
+							$wmfc_cats = [
 								'Accessibility'              => 'Accessible Web Bot',
 								'Academic Research'          => 'Library of Congress, TurnItInBot, Bibliothèque nationale de France',
 								'Advertising & Marketing'    => 'Google Adsbot',
@@ -245,12 +245,12 @@
 								'Social Media Marketing'     => 'Brandwatch',
 								'Webhooks'                   => 'Payment processors, WordPress Integration tools',
 							];
-							foreach ( $cats as $cat => $desc ) : ?>
+							foreach ( $wmfc_cats as $cat => $wmfc_desc ) : ?>
 							<label class="cfwaf-cat-card">
 								<input type="checkbox" class="cfwaf-cat-check" value="<?php echo esc_attr( $cat ); ?>">
 								<div class="cfwaf-cat-card-text">
 									<span class="cfwaf-cat-card-name"><?php echo esc_html( $cat ); ?></span>
-									<span class="cfwaf-cat-card-desc"><?php echo esc_html( $desc ); ?></span>
+									<span class="cfwaf-cat-card-desc"><?php echo esc_html( $wmfc_desc ); ?></span>
 								</div>
 							</label>
 							<?php endforeach; ?>
@@ -260,7 +260,7 @@
 							<p class="cfwaf-covered-title">Covered by Cloudflare verified bots</p>
 							<p class="cfwaf-hint">These services are verified by Cloudflare, so they need no switch of their own. Each line shows whether your current choice covers them.</p>
 							<?php
-							$covered = [
+							$wmfc_covered = [
 								'Monitoring & Analytics'     => 'GTmetrix, Pingdom, StatusCake, UptimeRobot, Usercentrics, BlogVault',
 								'Search Engine Optimization' => 'AddThis, Ahrefs, Ahrefs Site Audit, Babbar, Botify, Cxense, DataForSEO, Google AdWords Express, marketgoo, Moz rogerbot, Moz dotbot, Online Webceo, Prerender, SEO Audit Check, Semrush Site Audit, Siteimprove',
 								'Search Engine Crawler'      => 'Google (Search, Images, Scholar, Videos), Microsoft (Bing), Apple, DuckDuckGo, Yahoo, Yandex, Baidu, Sogou, Naver, Seznam, Qwant, Mojeek, Majestic, SISTRIX, Cốc Cốc, Coveo, Alexa, Helpfeel, Marginalia, Mars Flag, ZoomInfo',
@@ -268,10 +268,10 @@
 								'Page Preview'               => 'Facebook, LinkedIn, Twitter / X',
 								'Webhooks'                   => 'Jetpack, MainWP',
 							];
-							foreach ( $covered as $cat => $list ) : ?>
+							foreach ( $wmfc_covered as $cat => $wmfc_list ) : ?>
 							<div class="cfwaf-covered-row" data-cat="<?php echo esc_attr( $cat ); ?>">
 								<span class="cfwaf-covered-state"></span>
-								<span><strong><?php echo esc_html( $cat ); ?>:</strong> <?php echo esc_html( $list ); ?></span>
+								<span><strong><?php echo esc_html( $cat ); ?>:</strong> <?php echo esc_html( $wmfc_list ); ?></span>
 							</div>
 							<?php endforeach; ?>
 						</div>
@@ -282,7 +282,7 @@
 						<p class="cfwaf-hint">Each switch adds the IP addresses the service publishes. Turn one on when the service is not a Cloudflare verified bot, or when another rule would challenge its network (for example AWS or Hetzner).</p>
 						<div class="cfwaf-service-list">
 							<?php
-							$svc_rows = [
+							$wmfc_svc_rows = [
 								'allow_betterstack' => [ 'Better Stack', 'Verified', 'Covered by verified bots already. Adds the optional IP list. Drop these IPs first if the expression gets too long.' ],
 								'allow_managewp'    => [ 'ManageWP', 'Verified', 'Verified for most traffic. Adds the published backup IPs so AWS traffic still passes the rules that challenge large providers.' ],
 								'allow_semrush'     => [ 'SEMrush', 'Verified', 'Covered by verified bots already. Adds the optional Site Audit range.' ],
@@ -294,15 +294,15 @@
 								'allow_wpumbrella'  => [ 'WP Umbrella', '', 'Adds WP Umbrella\'s published management, uptime monitoring, broken-link checker and Lighthouse IPs (IP only, no user agent match). WP Umbrella traffic does not verify as a Cloudflare bot.' ],
 								'allow_gosweetspot' => [ 'GoSweetSpot', '', 'Adds the integration-service IPs used for webhooks and order fetches.' ],
 							];
-							foreach ( $svc_rows as $key => [ $label, $tag, $desc ] ) :
-								$svc  = WMFC_Service_IPs::for_setting( $key );
-								$meta = $svc ? sprintf( '%d %s, updated %s', count( $svc['ips'] ), count( $svc['ips'] ) === 1 ? 'IP range' : 'IPs', $svc['updated'] ) : '';
+							foreach ( $wmfc_svc_rows as $wmfc_key => [ $wmfc_label, $tag, $wmfc_desc ] ) :
+								$wmfc_svc  = WMFC_Service_IPs::for_setting( $wmfc_key );
+								$wmfc_meta = $wmfc_svc ? sprintf( '%d %s, updated %s', count( $wmfc_svc['ips'] ), count( $wmfc_svc['ips'] ) === 1 ? 'IP range' : 'IPs', $wmfc_svc['updated'] ) : '';
 								?>
 							<label class="cfwaf-check-label cfwaf-service-row">
-								<input type="checkbox" data-setting="rule1.<?php echo esc_attr( $key ); ?>">
-								<span><strong><?php echo esc_html( $label ); ?></strong><?php if ( $tag ) : ?> <span class="cfwaf-tag"><?php echo esc_html( $tag ); ?></span><?php endif; ?>
-									<span class="cfwaf-check-desc"><?php echo esc_html( $desc ); ?></span>
-									<?php if ( $meta ) : ?><span class="cfwaf-check-meta"><?php echo esc_html( $meta ); ?></span><?php endif; ?>
+								<input type="checkbox" data-setting="rule1.<?php echo esc_attr( $wmfc_key ); ?>">
+								<span><strong><?php echo esc_html( $wmfc_label ); ?></strong><?php if ( $tag ) : ?> <span class="cfwaf-tag"><?php echo esc_html( $tag ); ?></span><?php endif; ?>
+									<span class="cfwaf-check-desc"><?php echo esc_html( $wmfc_desc ); ?></span>
+									<?php if ( $wmfc_meta ) : ?><span class="cfwaf-check-meta"><?php echo esc_html( $wmfc_meta ); ?></span><?php endif; ?>
 								</span>
 							</label>
 							<?php endforeach; ?>
@@ -347,7 +347,7 @@
 						<p class="cfwaf-hint">Add one Cloudflare expression per entry. Each is added to Rule 1 as an OR condition. Leave out the leading <code>or</code>; parentheses are added automatically.</p>
 						<div id="cfwaf-expressions-list" class="cfwaf-expr-list"></div>
 						<button type="button" id="cfwaf-expr-add" class="cfwaf-btn cfwaf-btn-sm" style="margin-top:6px;">+ Add Expression</button>
-						<p class="cfwaf-warn-text" style="margin-top:8px;"><?php echo WMFC_Icons::svg( 'alert' ); ?> Expressions must be valid <a href="https://developers.cloudflare.com/ruleset-engine/rules-language/" target="_blank" rel="noopener">Cloudflare rules language</a> syntax. An invalid expression makes the deploy fail for that zone.</p>
+						<p class="cfwaf-warn-text" style="margin-top:8px;"><?php WMFC_Icons::render( 'alert' ); ?> Expressions must be valid <a href="<?php echo esc_url( WMFC_Admin::cf_url( 'rules-language' ) ); ?>" target="_blank" rel="noopener">Cloudflare rules language</a> syntax. An invalid expression makes the deploy fail for that zone.</p>
 					</div>
 
 					<div class="cfwaf-notice cfwaf-notice-api-skip">
@@ -594,21 +594,21 @@
 					<label class="cfwaf-check-label cfwaf-select-all-label" style="width:auto;padding:7px 14px;margin:0;">
 						<input type="checkbox" id="cfwaf-country-select-all"> <strong>Select All</strong>
 					</label>
-					<button type="button" class="cfwaf-btn cfwaf-btn-ghost-dark" id="cfwaf-country-clear-all" style="padding:6px 14px;font-size:12px;"><?php echo WMFC_Icons::svg( 'x' ); ?> Clear All</button>
+					<button type="button" class="cfwaf-btn cfwaf-btn-ghost-dark" id="cfwaf-country-clear-all" style="padding:6px 14px;font-size:12px;"><?php WMFC_Icons::render( 'x' ); ?> Clear All</button>
 					<input type="search" id="cfwaf-country-search" class="cfwaf-input cfwaf-search-input" placeholder="Search countries&hellip;" style="max-width:220px;">
 					<span style="margin-left:auto;font-size:12px;font-weight:600;color:#6b7280;" id="cfwaf-country-count">0 selected</span>
 				</div>
 
 				<div class="cfwaf-country-regions">
 					<span class="cfwaf-country-regions-label">Quick Pick:</span>
-					<button type="button" class="cfwaf-region-btn" data-region="north-america"><?php echo WMFC_Icons::region( 'north-america' ); ?> North America</button>
-					<button type="button" class="cfwaf-region-btn" data-region="europe"><?php echo WMFC_Icons::region( 'europe' ); ?> Europe</button>
-					<button type="button" class="cfwaf-region-btn" data-region="asia"><?php echo WMFC_Icons::region( 'asia' ); ?> Asia</button>
-					<button type="button" class="cfwaf-region-btn" data-region="oceania"><?php echo WMFC_Icons::region( 'oceania' ); ?> Oceania</button>
-					<button type="button" class="cfwaf-region-btn" data-region="latin-america"><?php echo WMFC_Icons::region( 'latin-america' ); ?> Latin America</button>
-					<button type="button" class="cfwaf-region-btn" data-region="mena"><?php echo WMFC_Icons::region( 'mena' ); ?> MENA</button>
-					<button type="button" class="cfwaf-region-btn" data-region="gcc"><?php echo WMFC_Icons::region( 'gcc' ); ?> GCC</button>
-					<button type="button" class="cfwaf-region-btn" data-region="africa"><?php echo WMFC_Icons::region( 'africa' ); ?> Africa</button>
+					<button type="button" class="cfwaf-region-btn" data-region="north-america"><?php WMFC_Icons::render_region( 'north-america' ); ?> North America</button>
+					<button type="button" class="cfwaf-region-btn" data-region="europe"><?php WMFC_Icons::render_region( 'europe' ); ?> Europe</button>
+					<button type="button" class="cfwaf-region-btn" data-region="asia"><?php WMFC_Icons::render_region( 'asia' ); ?> Asia</button>
+					<button type="button" class="cfwaf-region-btn" data-region="oceania"><?php WMFC_Icons::render_region( 'oceania' ); ?> Oceania</button>
+					<button type="button" class="cfwaf-region-btn" data-region="latin-america"><?php WMFC_Icons::render_region( 'latin-america' ); ?> Latin America</button>
+					<button type="button" class="cfwaf-region-btn" data-region="mena"><?php WMFC_Icons::render_region( 'mena' ); ?> MENA</button>
+					<button type="button" class="cfwaf-region-btn" data-region="gcc"><?php WMFC_Icons::render_region( 'gcc' ); ?> GCC</button>
+					<button type="button" class="cfwaf-region-btn" data-region="africa"><?php WMFC_Icons::render_region( 'africa' ); ?> Africa</button>
 				</div>
 
 				<?php $wmfc_flag_url = WMFC_URL . 'assets/flags/'; ?>
@@ -885,7 +885,7 @@
 			<div class="cfwaf-deploy-panel" id="cfwaf-deploy-panel" style="display:none">
 				<div class="cfwaf-deploy-panel-header">
 					<h3><span class="dashicons dashicons-upload"></span> Select Sites to Deploy To</h3>
-					<button class="cfwaf-btn cfwaf-btn-ghost-dark" id="cfwaf-deploy-close"><?php echo WMFC_Icons::svg( 'x' ); ?> Cancel</button>
+					<button class="cfwaf-btn cfwaf-btn-ghost-dark" id="cfwaf-deploy-close"><?php WMFC_Icons::render( 'x' ); ?> Cancel</button>
 				</div>
 
 				<div id="cfwaf-deploy-loading" class="cfwaf-loading-state">
@@ -910,7 +910,7 @@
 					</div>
 					<div id="cfwaf-deploy-results"></div>
 					<div class="cfwaf-deploy-footer">
-						<p class="cfwaf-deploy-save-reminder"><?php echo WMFC_Icons::svg( 'alert' ); ?> The deploy uses the settings on this screen, saved or not.</p>
+						<p class="cfwaf-deploy-save-reminder"><?php WMFC_Icons::render( 'alert' ); ?> The deploy uses the settings on this screen, saved or not.</p>
 						<button class="cfwaf-btn cfwaf-btn-deploy cfwaf-btn-large" id="cfwaf-confirm-deploy" disabled>
 							<span class="dashicons dashicons-upload"></span> Deploy to Selected Zones
 						</button>
@@ -1190,10 +1190,10 @@
 				<div class="cfwaf-credits-col">
 					<h4>Additional Resources</h4>
 					<ul>
-						<li><a href="https://developers.cloudflare.com/waf/custom-rules/" target="_blank">Custom Rules Documentation</a></li>
-						<li><a href="https://developers.cloudflare.com/ruleset-engine/rules-language/" target="_blank">Rules Language Reference</a></li>
-						<li><a href="https://developers.cloudflare.com/bots/concepts/bot/" target="_blank">Verified Bot Categories</a></li>
-						<li><a href="https://radar.cloudflare.com/traffic/verified-bots" target="_blank">Cloudflare Radar &amp; Verified Bots</a></li>
+						<li><a href="<?php echo esc_url( WMFC_Admin::cf_url( 'custom-rules' ) ); ?>" target="_blank">Custom Rules Documentation</a></li>
+						<li><a href="<?php echo esc_url( WMFC_Admin::cf_url( 'rules-language' ) ); ?>" target="_blank">Rules Language Reference</a></li>
+						<li><a href="<?php echo esc_url( WMFC_Admin::cf_url( 'verified-bots' ) ); ?>" target="_blank">Verified Bot Categories</a></li>
+						<li><a href="<?php echo esc_url( WMFC_Admin::cf_url( 'radar-bots' ) ); ?>" target="_blank">Cloudflare Radar &amp; Verified Bots</a></li>
 						<li><a href="https://github.com/jaimealnassim/wpwafmanager" target="_blank">Plugin on GitHub</a></li>
 					</ul>
 				</div>

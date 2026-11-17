@@ -435,8 +435,8 @@
 						'<div class="cfwaf-zone-load-error">' +
 						'<strong>' + window.wmfcIcon('x') + ' Could not load zones.</strong><br>' +
 						( isAuthError
-							? 'Cloudflare rejected your credentials (<code>' + msg + '</code>). Your API token or API key &amp; email appear to be invalid or expired. Check the <strong>Accounts</strong> section at the top of this page and re-enter your credentials.'
-							: 'Cloudflare returned an error: <code>' + msg + '</code>. Verify your credentials in the <strong>Accounts</strong> section above.' ) +
+							? 'Cloudflare rejected your credentials (<code>' + escHtml(msg) + '</code>). Your API token or API key &amp; email appear to be invalid or expired. Check the <strong>Accounts</strong> section at the top of this page and re-enter your credentials.'
+							: 'Cloudflare returned an error: <code>' + escHtml(msg) + '</code>. Verify your credentials in the <strong>Accounts</strong> section above.' ) +
 						'</div>';
 				}
 			});
