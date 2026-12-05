@@ -4,7 +4,7 @@ Tags: waf, firewall, security, cloudflare, hardening
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.27
+Stable tag: 1.0.28
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,9 +12,31 @@ Deploy five battle-tested Cloudflare WAF rules to any zone in one click, straigh
 
 == Description ==
 
-**This is the WordPress.org edition, and it contains the WAF Rules Builder only.**
+**Get every feature: [WP WAF Manager at wpwafmanager.com](https://www.wpwafmanager.com)**
 
-The full version, **WP WAF Manager**, adds DNS management, zone analytics, zone controls and cache purge, bot control, SSL monitoring, Cloudflare alerts and health checks, Turnstile widget management, Page Rules migration, IP access rules, security events, email routing, white-label client reports, and multi-account support. It is available free on [GitHub](https://github.com/jaimealnassim/wpwafmanager), or from [wpwafmanager.com](https://www.wpwafmanager.com) for automatic updates and priority support. The full version is fully compatible with this edition and runs on the same site.
+This is the free WordPress.org edition. It contains the WAF Rules Builder, with Check zones, Preview changes and Undo. The full version, **[WP WAF Manager](https://www.wpwafmanager.com)**, puts your whole Cloudflare setup inside WordPress. Get it from [wpwafmanager.com](https://www.wpwafmanager.com) for automatic updates and priority support; the source is also on [GitHub](https://github.com/jaimealnassim/wpwafmanager). It is fully compatible with this edition and runs on the same site.
+
+= Everything in the full version =
+
+* **WAF Rules Builder, extended**: Rule Profiles for different kinds of sites, Domain Profiles for groups of zones, Check sites across every connected account with one-click updates, a daily rule check with email alerts, and a deploy history.
+* **DNS Manager**: add, edit and delete 21 record types, with the proxy toggle and TTL.
+* **Zone Status and analytics**: requests, bandwidth, cache rate, visitors and threats for every zone, with top countries, pages, devices and security events, CSV downloads and charts.
+* **Clients and Reports**: white-label Cloudflare stats emails for your clients, sent on demand or monthly.
+* **Zone Controls**: Under Attack Mode (one zone or all), Development Mode, cache purge by URL, host, prefix or tag, security headers and per-zone settings.
+* **Bot Control**: AI crawler policy, managed robots.txt, crawler trap, and Bot Fight Mode settings for many zones at once.
+* **SSL and Insights**: certificate expiry, HTTPS settings with one-click fixes, and Cloudflare Security Insights.
+* **IP Access Rules**: allow, block or challenge IPs, ranges, countries and ASNs across all zones.
+* **Security Events**: recent firewall events per zone, filtered by action and time range.
+* **Alerts and Health Checks**: Cloudflare notifications by email or webhook, and origin health checks.
+* **Turnstile**: create, edit and rotate Turnstile widgets for every client site.
+* **Page Rules Migration**: move deprecated Page Rules to Single Redirects and Cache Rules in one click.
+* **Email Routing**: forwarding rules, destination addresses and catch-all.
+* **AI and MCP**: 19 abilities for AI tools and MCP clients through the WordPress Abilities API.
+* **More**: multiple Cloudflare accounts, an admin bar cache purge button and a dashboard widget.
+
+[See every feature at wpwafmanager.com](https://www.wpwafmanager.com)
+
+= About this edition =
 
 **WAF Manager for Cloudflare** deploys a proven set of Cloudflare WAF (Web Application Firewall) custom rules to your Cloudflare zones from your WordPress admin. You choose what each rule allows, blocks or challenges with checkboxes, and the plugin writes the Cloudflare expressions and deploys them in the correct order.
 
@@ -36,6 +58,9 @@ Each rule can be switched on or off and fine-tuned without writing any Cloudflar
 * **Custom Allow Expressions**: add your own Cloudflare rules language expressions to Rule 1 for cases the built-in allowlists don't cover, such as webhook paths or Cloudflare managed IP lists.
 * **Deploy to one zone or many**: pick any zones in your Cloudflare account and deploy to all of them at once.
 * **Keeps your own rules**: deploying replaces only this plugin's rules and keeps any other custom rules on the zone after them. A "Replace all custom rules" option clears the zone when you want a clean start.
+* **Check zones**: one click compares the rules on each zone with the settings on the screen and marks it Up to date, Out of date, Changed or No rules, with the reason: a plugin update that changed the rules, settings changed since the last deploy, or a rule edited by hand in Cloudflare. It also warns when another custom rule has been moved above the plugin's rules, and selects the zones that need a deploy for you.
+* **Preview changes**: before you deploy, see what would change on each selected zone: rules added, removed or changed, and the conditions each changed rule gains or loses. Nothing changes until you press Deploy.
+* **Undo a deploy**: the last deploy on a zone can be undone, right after the deploy or later from the deploy panel. The rules the zone had before come back, including custom rules a "Replace all" deploy removed.
 * **Zone Rules tab**: see the custom rules currently live on any zone.
 * **Free plan compatible**: when Cloudflare restricts a rule phase on your plan, the plugin removes it and retries so the deploy still succeeds.
 * **Export, import and reset**: save your configuration as a JSON file, load it on another site, or reset everything to the defaults.
@@ -92,6 +117,14 @@ This plugin is independent and is not affiliated with, endorsed by, or sponsored
 
 No. Deploying replaces only this plugin's own rules (named "[CF WAF] ...") and keeps your other custom rules on the zone, placed after the plugin's rules so Rule 1 still runs first. If you want a clean zone, tick "Replace all custom rules in the zone" before deploying; you will be asked to confirm. Managed rules, rate limiting rules and other Cloudflare settings are not changed either way.
 
+= How do I know which zones need a deploy after an update? =
+
+Open **Deploy Rules to Your Sites** and click **Check zones**. Each zone is marked Up to date, Out of date, Changed or No rules, with the reason, and **Select the zones that need a deploy** ticks them for you. Click **Preview changes** to see exactly what a deploy would change before you run it.
+
+= Can I undo a deploy? =
+
+Yes. The last deploy on each zone can be undone, right after the deploy or later from **Undo a recent deploy** in the deploy panel. The zone's rules go back to what they were before, including custom rules a "Replace all" deploy removed. If the rules were changed again in Cloudflare after that deploy, you are asked before that change is replaced too.
+
 = My Free zone says it has no room for more rules. =
 
 The Cloudflare Free plan allows five custom rules in total, and this plugin uses five. If the zone already has rules of its own, either remove them in Cloudflare or deploy with "Replace all custom rules in the zone".
@@ -139,6 +172,13 @@ By default all plugin data is kept, which is safe for testing or temporary remov
 4. Rule 5 (Challenge VPN Connections & wp-login): managed challenge for known VPN providers and the WordPress login page.
 
 == Changelog ==
+
+= 1.0.28 =
+* Added: Check zones. One click in the deploy panel compares the rules on each zone with the settings on the screen and marks it Up to date, Out of date, Changed or No rules, with the reason and the rules that differ. It tells apart a plugin update that changed the rules, settings changed since the last deploy, and a rule edited by hand in Cloudflare, and warns when another custom rule has been moved above the plugin's rules. A button selects the zones that need a deploy.
+* Added: Preview changes. Before you deploy, see what would change on each selected zone: rules added, removed or changed, and the conditions each changed rule gains or loses, such as a new server IP in Rule 1. Nothing changes until you press Deploy.
+* Added: Undo a deploy. After a deploy, and later from "Undo a recent deploy" in the deploy panel, the last deploy on a zone can be undone. The rules the zone had before come back, including custom rules a "Replace all" deploy removed. If the rules were changed again in the meantime, you are asked before that change is replaced too.
+* Fixed: when Cloudflare refused to list a zone's rules, for example for a token without the Zone WAF permission, the Zone Rules tab showed the zone as having no rules and a deploy tried to create a new rule set. Both now show Cloudflare's error.
+* Changed: Free plan aware. Zones on plans that cannot skip Super Bot Fight Mode, where Rule 1 is deployed without that phase, are recognised as up to date.
 
 = 1.0.27 =
 * Changed: code review against WordPress Plugin Check 2.2. The plugin now passes every check, including the security, performance, accessibility and experimental checks.
@@ -201,6 +241,9 @@ By default all plugin data is kept, which is safe for testing or temporary remov
 * Initial WordPress.org release.
 
 == Upgrade Notice ==
+
+= 1.0.28 =
+Adds Check zones, Preview changes and Undo to the deploy panel, and shows Cloudflare's error when a zone's rules cannot be read. Your WAF rules do not change and there is nothing to redeploy.
 
 = 1.0.27 =
 Security hardening and code quality: passes every WordPress Plugin Check test. No changes to your rules or settings.

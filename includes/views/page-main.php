@@ -893,6 +893,17 @@
 				</div>
 
 				<div id="cfwaf-deploy-ready" style="display:none">
+					<!-- Zone check: which zones need a deploy -->
+					<div class="cfwaf-rule-check" id="cfwaf-rule-check">
+						<div class="cfwaf-rule-check__bar">
+							<button type="button" class="cfwaf-btn cfwaf-btn-sm cfwaf-rule-check__run" id="cfwaf-check-sites"><?php WMFC_Icons::render( 'refresh' ); ?> Check zones</button>
+							<span class="cfwaf-rule-check__status" id="cfwaf-check-status" role="status">Compare the rules on each zone with the settings on this screen to find the zones that need a deploy.</span>
+							<button type="button" class="cfwaf-btn cfwaf-btn-sm" id="cfwaf-select-outdated" hidden></button>
+						</div>
+						<div class="cfwaf-rule-check__list" id="cfwaf-check-list" hidden></div>
+					</div>
+					<!-- Recent deploys that can be undone -->
+					<div class="cfwaf-undo-recent" id="cfwaf-undo-recent" hidden></div>
 					<div class="cfwaf-deploy-toolbar">
 						<label class="cfwaf-check-label cfwaf-select-all-label">
 							<input type="checkbox" id="cfwaf-select-all-zones"> <strong>Select All Zones</strong>
@@ -908,12 +919,18 @@
 							<span><strong>Replace all custom rules in the zone</strong><span class="cfwaf-check-desc">Deletes the zone&rsquo;s other custom rules. Use it when a Free zone has no room: the Free plan allows five custom rules in total.</span></span>
 						</label>
 					</div>
+					<div class="cfwaf-preview" id="cfwaf-preview" hidden></div>
 					<div id="cfwaf-deploy-results"></div>
 					<div class="cfwaf-deploy-footer">
 						<p class="cfwaf-deploy-save-reminder"><?php WMFC_Icons::render( 'alert' ); ?> The deploy uses the settings on this screen, saved or not.</p>
-						<button class="cfwaf-btn cfwaf-btn-deploy cfwaf-btn-large" id="cfwaf-confirm-deploy" disabled>
-							<span class="dashicons dashicons-upload"></span> Deploy to Selected Zones
-						</button>
+						<div class="cfwaf-deploy-buttons">
+							<button type="button" class="cfwaf-btn cfwaf-btn-large cfwaf-btn-preview" id="cfwaf-preview-deploy" disabled>
+								<?php WMFC_Icons::render( 'eye' ); ?> Preview changes
+							</button>
+							<button class="cfwaf-btn cfwaf-btn-deploy cfwaf-btn-large" id="cfwaf-confirm-deploy" disabled>
+								<span class="dashicons dashicons-upload"></span> Deploy to Selected Zones
+							</button>
+						</div>
 					</div>
 				</div>
 

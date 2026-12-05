@@ -75,6 +75,11 @@
 				<?php
 				$wmfc_rows = [
 					[ 'WAF Rules Builder (5 rules)',   true,  true ],
+					[ 'Check zones, Preview & Undo',   true,  true ],
+					[ 'Rule Profiles',                 false, true ],
+					[ 'Daily rule check & email',      false, true ],
+					[ 'Deploy history',                false, true ],
+					[ 'AI & MCP abilities',            false, true ],
 					[ 'DNS Manager',                   false, true ],
 					[ 'Zone Analytics',                false, true ],
 					[ 'Zone Controls & Cache Purge',   false, true ],

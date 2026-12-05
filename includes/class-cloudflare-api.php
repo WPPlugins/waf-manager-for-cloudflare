@@ -126,17 +126,24 @@ class WMFC_API {
 		return [ 'success' => true, 'zones' => $zones ];
 	}
 
-	private function get_waf_ruleset( string $zone_id ): ?array {
+	/**
+	 * The zone's custom rules ruleset. ruleset is null when the zone has none
+	 * yet; success is false when the rulesets could not be read (for example a
+	 * token without the Zone WAF permission), which is not the same as having none.
+	 *
+	 * @return array{success: bool, ruleset: ?array, message: string}
+	 */
+	private function get_waf_ruleset( string $zone_id ): array {
 		$result = $this->request( 'GET', "zones/{$zone_id}/rulesets" );
-		if ( empty( $result['success'] ) || empty( $result['result'] ) ) {
-			return null;
+		if ( empty( $result['success'] ) ) {
+			return [ 'success' => false, 'ruleset' => null, 'message' => $this->first_error( $result ) ];
 		}
-		foreach ( $result['result'] as $rs ) {
+		foreach ( (array) ( $result['result'] ?? [] ) as $rs ) {
 			if ( ( $rs['phase'] ?? '' ) === 'http_request_firewall_custom' && ( $rs['kind'] ?? '' ) === 'zone' ) {
-				return $rs;
+				return [ 'success' => true, 'ruleset' => $rs, 'message' => '' ];
 			}
 		}
-		return null;
+		return [ 'success' => true, 'ruleset' => null, 'message' => '' ];
 	}
 
 	private function get_ruleset_detail( string $zone_id, string $ruleset_id ): array {
@@ -148,7 +155,11 @@ class WMFC_API {
 	}
 
 	public function list_rules( string $zone_id ): array {
-		$ruleset = $this->get_waf_ruleset( $zone_id );
+		$found = $this->get_waf_ruleset( $zone_id );
+		if ( ! $found['success'] ) {
+			return [ 'success' => false, 'message' => $found['message'] ];
+		}
+		$ruleset = $found['ruleset'];
 		if ( ! $ruleset ) {
 			return [ 'success' => true, 'rules' => [], 'ruleset_id' => null ];
 		}
@@ -165,16 +176,26 @@ class WMFC_API {
 	 * The plugin's own rules (named "[CF WAF] ...") are replaced and placed first,
 	 * so Rule 1's Skip runs before everything else. Other custom rules in the
 	 * zone are kept after them, unless $replace_all is true.
+	 *
+	 * On success, 'previous' holds every custom rule the zone had before, so
+	 * the deploy can be undone, and 'phases_removed' says whether Rule 1 was
+	 * sent without the phases this zone's plan cannot skip.
 	 */
 	public function deploy_rules( string $zone_id, array $new_rules, bool $replace_all = false ): array {
-		$ruleset = $this->get_waf_ruleset( $zone_id );
-		$others  = [];
+		$found = $this->get_waf_ruleset( $zone_id );
+		if ( ! $found['success'] ) {
+			return [ 'success' => false, 'message' => $found['message'] ];
+		}
+		$ruleset  = $found['ruleset'];
+		$others   = [];
+		$previous = [];
 
 		if ( $ruleset ) {
 			$detail = $this->get_ruleset_detail( $zone_id, $ruleset['id'] );
 			if ( empty( $detail['success'] ) ) {
 				return [ 'success' => false, 'message' => $detail['message'] ?? 'Could not read the zone\'s custom rules.' ];
 			}
+			$previous     = array_values( (array) $detail['rules'] );
 			$existing_ids = [];
 			foreach ( $detail['rules'] as $rule ) {
 				$desc = (string) ( $rule['description'] ?? '' );
@@ -211,24 +232,14 @@ class WMFC_API {
 			] );
 		};
 
-		$result = $do_request( $new_rules );
+		$result         = $do_request( $new_rules );
+		$phases_removed = false;
 
 		// Error 20120: a skip phase is not authorized on this plan (e.g. Free/Pro).
 		// Strip the restricted phase and retry automatically.
 		if ( empty( $result['success'] ) && (int) ( $result['errors'][0]['code'] ?? 0 ) === 20120 ) {
-			$restricted = [ 'http_request_firewall_custom', 'http_request_sbfm' ];
-			$free_rules = array_map( function( array $rule ) use ( $restricted ) {
-				if ( ( $rule['action'] ?? '' ) === 'skip' && isset( $rule['action_parameters']['phases'] ) ) {
-					$phases = array_values( array_diff( $rule['action_parameters']['phases'], $restricted ) );
-					if ( empty( $phases ) ) {
-						unset( $rule['action_parameters']['phases'] );
-					} else {
-						$rule['action_parameters']['phases'] = $phases;
-					}
-				}
-				return $rule;
-			}, $new_rules );
-			$result = $do_request( $free_rules );
+			$result         = $do_request( WMFC_Rule_Builder::without_restricted_phases( $new_rules ) );
+			$phases_removed = true;
 		}
 
 		if ( empty( $result['success'] ) ) {
@@ -245,6 +256,6 @@ class WMFC_API {
 		if ( $others ) {
 			$message .= sprintf( ' %d other custom rule(s) kept after them.', count( $others ) );
 		}
-		return [ 'success' => true, 'message' => $message, 'kept' => count( $others ) ];
+		return [ 'success' => true, 'message' => $message, 'kept' => count( $others ), 'phases_removed' => $phases_removed, 'previous' => $previous ];
 	}
 }

@@ -479,6 +479,8 @@
 				'<div class="cfwaf-zone-plan">' + escHtml(z.plan) + '</div></div>';
 			gridEl.appendChild(div);
 		});
+		Object.keys(checkResults).forEach(paintZoneCheck);
+		renderUndoRecent();
 		updateDeployBtn();
 	}
 
@@ -508,23 +510,63 @@
 		});
 	});
 
+	on(qs('#cfwaf-replace-all'), 'change', hidePreview);
+
 	function updateDeployBtn() {
 		const n   = qsa('.cfwaf-zone-check:checked').length;
 		const btn = qs('#cfwaf-confirm-deploy');
 		if (!btn) return;
 		btn.disabled = n === 0;
 		btn.innerHTML = '<span class="dashicons dashicons-upload"></span> Deploy to ' + n + ' Zone' + (n !== 1 ? 's' : '');
+		const pv = qs('#cfwaf-preview-deploy');
+		if (pv) pv.disabled = n === 0;
+	}
+
+	function selectedZoneIds() {
+		return qsa('.cfwaf-zone-check:checked').map(function (cb) { return cb.value; });
+	}
+
+	function zoneName(zid) {
+		const z = zones.find(function (x) { return x.id === zid; });
+		if (z) return z.name;
+		const u = (WAF.undoable || []).find(function (x) { return x.zone_id === zid; });
+		return (u && u.name) || zid;
+	}
+
+	function namesFor(ids) {
+		const out = {};
+		ids.forEach(function (zid) { out[zid] = zoneName(zid); });
+		return out;
+	}
+
+	function batchesOf(list) {
+		const size = parseInt(WAF.check_batch, 10) || 10;
+		const out  = [];
+		for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+		return out;
+	}
+
+	/** Result lines for a deploy or undo: zone ID => {success, message}. */
+	function resultItems(results) {
+		return Object.keys(results).map(function (zid) {
+			const r      = results[zid];
+			const cls    = r.success ? 'ok' : 'fail';
+			const icon   = window.wmfcIcon(r.success ? 'check' : 'x');
+			const detail = escHtml(r.message || (r.success ? 'Done.' : 'Unknown error'));
+			return '<div class="cfwaf-result-item ' + cls + '">' + icon + ' <strong>' + escHtml(zoneName(zid)) + '</strong>: ' + detail + '</div>';
+		}).join('');
 	}
 
 	on(qs('#cfwaf-confirm-deploy'), 'click', function () {
-		const ids = qsa('.cfwaf-zone-check:checked').map(function (cb) { return cb.value; });
+		const ids = selectedZoneIds();
 		if (!ids.length) return;
+		syncFromUI();
 		const replaceAll = qs('#cfwaf-replace-all') && qs('#cfwaf-replace-all').checked;
-		if (replaceAll && !window.confirm('Replace all custom rules in ' + ids.length + ' zone(s)? Custom rules you created in Cloudflare will be deleted and only the plugin\'s rules will remain.')) return;
+		if (replaceAll && !window.confirm('Replace all custom rules in ' + ids.length + ' zone(s)? Custom rules you created in Cloudflare will be deleted and only the plugin\'s rules will remain. You can undo this deploy afterwards.')) return;
 		const btn = qs('#cfwaf-confirm-deploy');
-		btn.innerHTML = '<span class="dashicons dashicons-update"></span> Deploying\u2026';
+		btn.innerHTML = '<span class="dashicons dashicons-update"></span> Deploying…';
 		btn.disabled  = true;
-		ajax('wmfc_deploy_rules', { zone_ids: ids, settings: JSON.stringify(settings), replace_all: replaceAll ? '1' : '0' }, function (res) {
+		ajax('wmfc_deploy_rules', { zone_ids: ids, settings: JSON.stringify(settings), replace_all: replaceAll ? '1' : '0', zone_names: JSON.stringify(namesFor(ids)) }, function (res) {
 			btn.disabled = false;
 			updateDeployBtn();
 			const resultsEl = qs('#cfwaf-deploy-results');
@@ -536,23 +578,294 @@
 				return;
 			}
 			const results = (res.data && res.data.results) ? res.data.results : {};
-			let html = '';
-			Object.keys(results).forEach(function (zid) {
-				const r    = results[zid];
-				const zone = zones.find(function (z) { return z.id === zid; });
-				const name = escHtml(zone ? zone.name : zid);
-				const cls  = r.success ? 'ok' : 'fail';
-				const icon = window.wmfcIcon(r.success ? 'check' : 'x');
-				const detail = escHtml(r.message || (r.success ? 'Rules deployed successfully' : 'Unknown error'));
-				html += '<div class="cfwaf-result-item ' + cls + '">' + icon + ' <strong>' + name + '</strong>: ' + detail + '</div>';
-			});
-			resultsEl.innerHTML = html;
+			const okIds   = Object.keys(results).filter(function (zid) { return results[zid].success; });
+			resultsEl.innerHTML = resultItems(results) + (okIds.length ? undoBar(okIds) : '');
+			hidePreview();
+			if (res.data.undoable) { WAF.undoable = res.data.undoable; renderUndoRecent(); }
 			const sc = (res.data && res.data.success_count) || 0;
 			const rc = (res.data && res.data.rule_count)    || 0;
 			const fc = (res.data && res.data.fail_count)    || 0;
 			if (sc > 0) toast('Deployed ' + rc + ' rules to ' + sc + ' zone(s)!');
 			if (fc > 0) toast(fc + ' zone(s) failed. See the results below.', 'error');
+			recheck(okIds);
 		});
+	});
+
+	// ── Preview: what a deploy would change ───────────────────────────────────
+
+	function hidePreview() {
+		const el = qs('#cfwaf-preview');
+		if (el) { el.hidden = true; el.innerHTML = ''; }
+	}
+
+	on(qs('#cfwaf-preview-deploy'), 'click', function () {
+		const ids = selectedZoneIds();
+		const el  = qs('#cfwaf-preview');
+		if (!ids.length || !el) return;
+		syncFromUI();
+		const btn        = this;
+		const replaceAll = qs('#cfwaf-replace-all') && qs('#cfwaf-replace-all').checked;
+		const batches    = batchesOf(ids);
+		const results    = [];
+		btn.disabled     = true;
+		el.hidden        = false;
+		el.innerHTML     = '<p class="cfwaf-hint" role="status">Comparing the rules on ' + ids.length + ' zone' + (ids.length !== 1 ? 's' : '') + '…</p>';
+		(function next() {
+			if (!batches.length) {
+				btn.disabled = false;
+				renderPreview(el, results);
+				return;
+			}
+			const batch = batches.shift();
+			ajax('wmfc_preview_deploy', { zone_ids: batch, settings: JSON.stringify(settings), replace_all: replaceAll ? '1' : '0' }, function (res) {
+				if (!res.success) {
+					batch.forEach(function (zid) { results.push({ zone_id: zid, status: 'error', message: (res.data && res.data.message) || 'The preview failed.', changes: [] }); });
+				} else {
+					(res.data.results || []).forEach(function (r) { results.push(r); });
+				}
+				next();
+			});
+		})();
+	});
+
+	function renderPreview(el, results) {
+		const changing = results.filter(function (r) { return r.status === 'changes'; });
+		const same     = results.filter(function (r) { return r.status === 'same'; });
+		const errors   = results.filter(function (r) { return r.status === 'error'; });
+		let html = '<div class="cfwaf-preview__head"><strong>Preview: ' + changing.length + ' of ' + results.length + ' zone' + (results.length !== 1 ? 's' : '') + ' would change</strong>' +
+			'<button type="button" class="cfwaf-btn cfwaf-btn-sm" id="cfwaf-preview-close">Close</button></div>' +
+			'<p class="cfwaf-hint">Nothing has been changed yet. This compares the settings on this screen with the rules on each zone now.</p>';
+		changing.forEach(function (r) {
+			html += '<div class="cfwaf-preview__zone"><div class="cfwaf-preview__name">' + escHtml(zoneName(r.zone_id)) + '</div><ul class="cfwaf-preview__list">';
+			(r.changes || []).forEach(function (c) {
+				const kind = { add: 'added', remove: 'removed', change: 'changes' }[c.kind] || c.kind;
+				html += '<li><strong>' + escHtml(c.rule) + '</strong> <span class="cfwaf-preview__kind cfwaf-preview__kind--' + escHtml(c.kind) + '">' + escHtml(kind) + '</span>';
+				if (c.notes && c.notes.length) html += ' ' + escHtml(c.notes.join(' '));
+				if ((c.added && c.added.length) || (c.removed && c.removed.length)) {
+					html += '<ul class="cfwaf-preview__diff">';
+					(c.added || []).forEach(function (t) { html += '<li class="plus"><span aria-hidden="true">+</span> <code>' + escHtml(t) + '</code></li>'; });
+					(c.removed || []).forEach(function (t) { html += '<li class="minus"><span aria-hidden="true">&minus;</span> <code>' + escHtml(t) + '</code></li>'; });
+					html += '</ul>';
+				}
+				html += '</li>';
+			});
+			if (r.others_removed) html += '<li><strong>Other custom rules</strong> <span class="cfwaf-preview__kind cfwaf-preview__kind--remove">removed</span> Replace all deletes ' + escHtml(r.others_removed) + ' custom rule' + (r.others_removed !== 1 ? 's' : '') + ' you made in Cloudflare.</li>';
+			if (r.order_fix) html += '<li><strong>Order</strong> The plugin’s rules move back above your other custom rules, so Rule 1 runs first.</li>';
+			html += '</ul></div>';
+		});
+		if (errors.length) {
+			html += '<div class="cfwaf-preview__zone">' + errors.map(function (r) {
+				return '<div class="cfwaf-result-item fail">' + window.wmfcIcon('x') + ' <strong>' + escHtml(zoneName(r.zone_id)) + '</strong>: ' + escHtml(r.message) + '</div>';
+			}).join('') + '</div>';
+		}
+		if (same.length) {
+			html += '<p class="cfwaf-preview__same">' + window.wmfcIcon('circle-check') + ' No change on ' + same.length + ' zone' + (same.length !== 1 ? 's' : '') + ': ' + escHtml(same.map(function (r) { return zoneName(r.zone_id); }).join(', ')) + '.</p>';
+		}
+		el.innerHTML = html;
+		el.hidden    = false;
+		on(qs('#cfwaf-preview-close'), 'click', hidePreview);
+		el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+	}
+
+	// ── Undo ──────────────────────────────────────────────────────────────────
+
+	function undoBar(ids) {
+		return '<div class="cfwaf-undo-bar"><span>Need to roll back?</span> <button type="button" class="cfwaf-btn cfwaf-btn-sm cfwaf-undo-btn" data-ids="' + escHtml(ids.join(',')) + '">' +
+			window.wmfcIcon('undo') + ' Undo this deploy</button></div>';
+	}
+
+	/** The last deploys that can still be undone, from this site. */
+	function renderUndoRecent() {
+		const el   = qs('#cfwaf-undo-recent');
+		const list = WAF.undoable || [];
+		if (!el) return;
+		el.hidden = list.length === 0;
+		if (!list.length) { el.innerHTML = ''; return; }
+		el.innerHTML = '<details><summary>' + window.wmfcIcon('undo') + ' Undo a recent deploy (' + list.length + ')</summary>' +
+			'<p class="cfwaf-hint">The last deploy on each zone can be undone. Its rules go back to what they were before, including custom rules a &ldquo;Replace all&rdquo; deploy removed.</p>' +
+			'<ul class="cfwaf-undo-recent__list">' + list.map(function (u) {
+				return '<li><span><strong>' + escHtml(u.name || zoneName(u.zone_id)) + '</strong> <span class="cfwaf-undo-recent__when">deployed ' + escHtml(u.when) + '</span></span>' +
+					'<button type="button" class="cfwaf-btn cfwaf-btn-sm cfwaf-undo-btn" data-ids="' + escHtml(u.zone_id) + '">' + window.wmfcIcon('undo') + ' Undo</button></li>';
+			}).join('') + '</ul></details>';
+	}
+
+	/** Undoes the last deploy on zones, in batches. done(results) gets zone ID => result. */
+	function runUndo(ids, force, done) {
+		const batches = batchesOf(ids);
+		const results = {};
+		(function next() {
+			if (!batches.length) { done(results); return; }
+			const batch = batches.shift();
+			ajax('wmfc_undo_deploy', { zone_ids: batch, force: force ? '1' : '0' }, function (res) {
+				if (res.success) {
+					Object.assign(results, res.data.results || {});
+					if (res.data.undoable) WAF.undoable = res.data.undoable;
+				} else {
+					batch.forEach(function (zid) { results[zid] = { success: false, message: (res.data && res.data.message) || 'Undo failed.' }; });
+				}
+				next();
+			});
+		})();
+	}
+
+	delegate(document, 'click', '.cfwaf-undo-btn', function (e, btn) {
+		const ids = (btn.dataset.ids || '').split(',').filter(Boolean);
+		if (!ids.length) return;
+		const names = ids.map(zoneName).join(', ');
+		if (!window.confirm('Undo the last deploy on ' + names + '? The rules go back to what they were before it.')) return;
+		const inRecent = !!btn.closest('#cfwaf-undo-recent');
+		const target   = inRecent ? qs('#cfwaf-deploy-results') : (btn.closest('.cfwaf-undo-bar') || btn.parentNode);
+		btn.disabled = true;
+		if (!inRecent) target.innerHTML = '<span role="status">Undoing…</span>';
+		runUndo(ids, false, function (results) {
+			const changed = Object.keys(results).filter(function (zid) { return results[zid].code === 'changed'; });
+			const finish  = function () {
+				const ok   = Object.keys(results).filter(function (zid) { return results[zid].success; });
+				const html = '<div class="cfwaf-undo-results">' + resultItems(results) + '</div>';
+				if (inRecent) { if (target) target.innerHTML = html; } else { target.outerHTML = html; }
+				if (ok.length) toast('Undone on ' + ok.length + ' zone' + (ok.length !== 1 ? 's' : ''));
+				if (ok.length < Object.keys(results).length) toast('Some zones were not undone. See the results.', 'error');
+				renderUndoRecent();
+				recheck(ok);
+			};
+			if (changed.length && window.confirm(changed.length + ' zone' + (changed.length !== 1 ? 's' : '') + ' changed after that deploy (in Cloudflare or from another site), so ' + (changed.length !== 1 ? 'they were' : 'it was') + ' not undone. Undo anyway and replace that change too?')) {
+				runUndo(changed, true, function (forced) { Object.assign(results, forced); finish(); });
+				return;
+			}
+			finish();
+		});
+	});
+
+	// ── Check zones: which zones need a deploy ────────────────────────────────
+	// Compares each zone's rules with what the settings on this screen build
+	// (WMFC_Deploy_Check), in batches, and marks each zone in the grid.
+
+	const checkResults = {};
+	let checkRunning   = false;
+	const RC = {
+		current:  { label: 'Up to date',      icon: 'circle-check', order: 4 },
+		outdated: { label: 'Out of date',     icon: 'alert',        order: 1 },
+		changed:  { label: 'Changed',         icon: 'alert',        order: 0 },
+		none:     { label: 'No rules',        icon: 'info',         order: 3 },
+		error:    { label: 'Could not check', icon: 'x',            order: 2 },
+	};
+
+	function rcPill(r) {
+		const meta = RC[r.status] || RC.error;
+		return '<span class="cfwaf-rc-pill cfwaf-rc--' + escHtml(r.status) + '" title="' + escHtml(r.message) + '">' + window.wmfcIcon(meta.icon) + '<span>' + escHtml(meta.label) + '</span></span>';
+	}
+
+	function paintZoneCheck(zid) {
+		const cb = qsa('.cfwaf-zone-check').find(function (c) { return c.value === zid; });
+		if (!cb || !cb.nextElementSibling) return;
+		let slot = cb.nextElementSibling.querySelector('.cfwaf-zone-check-state');
+		if (!slot) {
+			slot = document.createElement('div');
+			slot.className = 'cfwaf-zone-check-state';
+			cb.nextElementSibling.appendChild(slot);
+		}
+		slot.innerHTML = checkResults[zid] ? rcPill(checkResults[zid]) : '';
+	}
+
+	function needsDeploy(r) {
+		return r.status === 'outdated' || r.status === 'changed';
+	}
+
+	function renderCheckSummary() {
+		const statusEl = qs('#cfwaf-check-status');
+		const listEl   = qs('#cfwaf-check-list');
+		const selBtn   = qs('#cfwaf-select-outdated');
+		const ids      = Object.keys(checkResults);
+		if (!statusEl || !listEl || !selBtn || checkRunning) return;
+		if (!ids.length) {
+			listEl.hidden = true;
+			selBtn.hidden = true;
+			return;
+		}
+		const counts = { current: 0, outdated: 0, changed: 0, none: 0, error: 0 };
+		ids.forEach(function (zid) { counts[checkResults[zid].status] = (counts[checkResults[zid].status] || 0) + 1; });
+		const parts = [];
+		if (counts.outdated) parts.push(counts.outdated + ' out of date');
+		if (counts.changed)  parts.push(counts.changed + ' changed');
+		if (counts.current)  parts.push(counts.current + ' up to date');
+		if (counts.none)     parts.push(counts.none + ' without the plugin’s rules');
+		if (counts.error)    parts.push(counts.error + ' could not be checked');
+		statusEl.textContent = 'Checked ' + ids.length + ' zone' + (ids.length !== 1 ? 's' : '') + ': ' + parts.join(', ') + '.';
+
+		// Zones that need attention, worst first.
+		const rows = ids.filter(function (zid) { return checkResults[zid].status !== 'current'; })
+			.sort(function (a, b) {
+				return ((RC[checkResults[a].status] || RC.error).order - (RC[checkResults[b].status] || RC.error).order) || zoneName(a).localeCompare(zoneName(b));
+			});
+		listEl.hidden    = rows.length === 0;
+		listEl.innerHTML = rows.map(function (zid) {
+			const r      = checkResults[zid];
+			const differ = r.rules && r.rules.length ? ' Different: ' + escHtml(r.rules.join(', ')) + '.' : '';
+			return '<div class="cfwaf-rc-row"><strong>' + escHtml(zoneName(zid)) + '</strong>' + rcPill(r) +
+				'<span class="cfwaf-rc-msg">' + escHtml(r.message) + differ + '</span></div>';
+		}).join('');
+
+		const want = ids.filter(function (zid) { return needsDeploy(checkResults[zid]); });
+		selBtn.hidden      = false;
+		selBtn.disabled    = want.length === 0;
+		selBtn.dataset.ids = want.join(',');
+		selBtn.textContent = want.length
+			? 'Select the ' + want.length + ' zone' + (want.length !== 1 ? 's' : '') + ' that need a deploy'
+			: 'No zones need a deploy';
+	}
+
+	function runCheck(ids) {
+		if (checkRunning || !ids.length) return;
+		syncFromUI();
+		const btn      = qs('#cfwaf-check-sites');
+		const statusEl = qs('#cfwaf-check-status');
+		const batches  = batchesOf(ids);
+		checkRunning   = true;
+		if (btn) btn.disabled = true;
+		let done = 0;
+		(function next() {
+			if (!batches.length) {
+				checkRunning = false;
+				if (btn) btn.disabled = false;
+				renderCheckSummary();
+				return;
+			}
+			const batch = batches.shift();
+			if (statusEl) statusEl.textContent = 'Checking ' + (done + 1) + '–' + (done + batch.length) + ' of ' + ids.length + ' zones…';
+			ajax('wmfc_check_rules', { zone_ids: batch, settings: JSON.stringify(settings) }, function (res) {
+				const list = (res.success && res.data && res.data.results) || [];
+				batch.forEach(function (zid) {
+					checkResults[zid] = list.find(function (x) { return x.zone_id === zid; }) ||
+						{ zone_id: zid, status: 'error', message: (res.data && res.data.message) || 'The check failed.', rules: [] };
+					paintZoneCheck(zid);
+				});
+				done += batch.length;
+				next();
+			});
+		})();
+	}
+
+	/** Checks zones again after a deploy or undo, if they were checked. */
+	function recheck(ids) {
+		const again = ids.filter(function (zid) { return checkResults[zid]; });
+		if (again.length) runCheck(again);
+	}
+
+	on(qs('#cfwaf-check-sites'), 'click', function () {
+		runCheck(zones.map(function (z) { return z.id; }));
+	});
+
+	on(qs('#cfwaf-select-outdated'), 'click', function () {
+		const want = new Set((this.dataset.ids || '').split(',').filter(Boolean));
+		if (!want.size) return;
+		qsa('.cfwaf-zone-check').forEach(function (cb) {
+			cb.checked = want.has(cb.value);
+			const item = cb.closest('.cfwaf-zone-item');
+			if (item) item.classList.toggle('selected', cb.checked);
+		});
+		updateDeployBtn();
+		hidePreview();
+		toast(want.size + ' zone' + (want.size !== 1 ? 's' : '') + ' selected');
 	});
 
 	// ── Save / Reset settings ──────────────────────────────────────────────────

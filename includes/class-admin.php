@@ -103,6 +103,8 @@ class WMFC_Admin {
 			'expression_limit' => WMFC_Rule_Builder::EXPRESSION_LIMIT,
 			'version'          => WMFC_VERSION,
 			'rules_date'       => WMFC_Service_IPs::RULES_DATE,
+			'check_batch'      => WMFC_Deploy_Check::BATCH,
+			'undoable'         => WMFC_Deploy_Check::undoable(),
 		];
 	}
 

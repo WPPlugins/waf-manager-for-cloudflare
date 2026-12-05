@@ -20,6 +20,9 @@ class WMFC_Ajax {
 
 		// WAF rules
 		add_action( 'wp_ajax_wmfc_deploy_rules',         [ $self, 'deploy_rules' ] );
+		add_action( 'wp_ajax_wmfc_check_rules',          [ $self, 'check_rules' ] );
+		add_action( 'wp_ajax_wmfc_preview_deploy',       [ $self, 'preview_deploy' ] );
+		add_action( 'wp_ajax_wmfc_undo_deploy',          [ $self, 'undo_deploy' ] );
 		add_action( 'wp_ajax_wmfc_list_zone_rules',      [ $self, 'list_zone_rules' ] );
 		add_action( 'wp_ajax_wmfc_save_settings',        [ $self, 'save_settings' ] );
 		add_action( 'wp_ajax_wmfc_preview_rules',        [ $self, 'preview_rules' ] );
@@ -63,6 +66,39 @@ class WMFC_Ajax {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Callers verify the nonce first; the JSON is sanitized after decoding.
 		$raw = isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? wp_unslash( $_POST[ $key ] ) : '';
 		return $raw === '' ? null : json_decode( $raw, true );
+	}
+
+	/** Zone IDs posted as zone_ids[], keeping only valid Cloudflare zone IDs. */
+	private function posted_zone_ids(): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Callers verify the nonce first.
+		if ( ! isset( $_POST['zone_ids'] ) || ! is_array( $_POST['zone_ids'] ) ) {
+			return [];
+		}
+		// sanitize_key() turns anything that is not a string or number into ''.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Callers verify the nonce first.
+		$ids = array_map( 'sanitize_key', (array) wp_unslash( $_POST['zone_ids'] ) );
+		return array_values( array_unique( array_filter( $ids, static fn( $z ) => (bool) preg_match( '/^[a-f0-9]{32}$/', $z ) ) ) );
+	}
+
+	/** Zone ID => domain, posted as JSON in zone_names (used for the undo list only). */
+	private function posted_zone_names(): array {
+		$names = $this->post_json( 'zone_names' );
+		$out   = [];
+		foreach ( is_array( $names ) ? $names : [] as $id => $name ) {
+			if ( is_string( $id ) && preg_match( '/^[a-f0-9]{32}$/', $id ) && is_string( $name ) ) {
+				$out[ $id ] = sanitize_text_field( $name );
+			}
+		}
+		return $out;
+	}
+
+	/** The settings posted from the screen, or the saved settings. */
+	private function posted_settings(): array {
+		$settings = $this->post_json( 'settings' );
+		if ( ! is_array( $settings ) ) {
+			$settings = get_option( 'wmfc_rule_settings', WMFC_Rule_Builder::default_settings() );
+		}
+		return WMFC_Rule_Builder::sanitize_settings( is_array( $settings ) ? $settings : [] );
 	}
 
 	/** Die immediately without any output if the check fails. */
@@ -194,22 +230,13 @@ class WMFC_Ajax {
 		$this->require_access();
 		$this->require_active_account();
 
-		$zone_ids = [];
-		if ( isset( $_POST['zone_ids'] ) && is_array( $_POST['zone_ids'] ) ) {
-			$zone_ids = array_values( array_filter( array_map( 'sanitize_text_field', wp_unslash( $_POST['zone_ids'] ) ), static fn( $z ) => (bool) preg_match( '/^[a-f0-9]{32}$/', (string) $z ) ) );
-		}
+		$zone_ids = $this->posted_zone_ids();
 		if ( empty( $zone_ids ) ) {
 			wp_send_json_error( [ 'message' => 'No zones selected.' ] );
 			wp_die();
 		}
 
-		$settings = $this->post_json( 'settings' );
-		if ( ! is_array( $settings ) ) {
-			$settings = get_option( 'wmfc_rule_settings', WMFC_Rule_Builder::default_settings() );
-		}
-
-		// Validate settings structure before using it.
-		$settings = WMFC_Rule_Builder::sanitize_settings( $settings );
+		$settings = $this->posted_settings();
 		$rules    = WMFC_Rule_Builder::build_rules( $settings );
 
 		if ( empty( $rules ) ) {
@@ -228,6 +255,11 @@ class WMFC_Ajax {
 		foreach ( $zone_ids as $zone_id ) {
 			$results[ $zone_id ] = $api->deploy_rules( $zone_id, $rules, $replace_all );
 		}
+		// Record each deploy for the zone check, and keep the rules it replaced for undo.
+		WMFC_Deploy_Check::deployed( $results, $rules, $settings, $replace_all, $this->posted_zone_names() );
+		foreach ( $results as $zone_id => $r ) {
+			unset( $results[ $zone_id ]['previous'] );
+		}
 
 		$success_count = count( array_filter( $results, fn( $r ) => ! empty( $r['success'] ) ) );
 		wp_send_json_success( [
@@ -235,6 +267,62 @@ class WMFC_Ajax {
 			'success_count' => $success_count,
 			'fail_count'    => count( $results ) - $success_count,
 			'rule_count'    => count( $rules ),
+			'undoable'      => WMFC_Deploy_Check::undoable(),
+		] );
+		wp_die();
+	}
+
+	/** Compares the rules on up to BATCH zones with what the settings on the screen build. */
+	public function check_rules(): void {
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$this->require_active_account();
+
+		$zone_ids = $this->posted_zone_ids();
+		if ( empty( $zone_ids ) || count( $zone_ids ) > WMFC_Deploy_Check::BATCH ) {
+			wp_send_json_error( [ 'message' => sprintf( 'Check 1 to %d zones at a time.', WMFC_Deploy_Check::BATCH ) ] );
+			wp_die();
+		}
+		wp_send_json_success( [ 'results' => WMFC_Deploy_Check::check( WMFC_Accounts::api(), $zone_ids, $this->posted_settings() ) ] );
+		wp_die();
+	}
+
+	/** What a deploy would change on up to BATCH zones. Changes nothing. */
+	public function preview_deploy(): void {
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$this->require_active_account();
+
+		$zone_ids = $this->posted_zone_ids();
+		if ( empty( $zone_ids ) || count( $zone_ids ) > WMFC_Deploy_Check::BATCH ) {
+			wp_send_json_error( [ 'message' => sprintf( 'Preview 1 to %d zones at a time.', WMFC_Deploy_Check::BATCH ) ] );
+			wp_die();
+		}
+		$settings = $this->posted_settings();
+		if ( empty( WMFC_Rule_Builder::build_rules( $settings ) ) ) {
+			wp_send_json_error( [ 'message' => 'No rules to deploy. All rules are disabled.' ] );
+			wp_die();
+		}
+		$replace_all = '1' === sanitize_text_field( wp_unslash( $_POST['replace_all'] ?? '' ) );
+		wp_send_json_success( [ 'results' => WMFC_Deploy_Check::preview( WMFC_Accounts::api(), $zone_ids, $settings, $replace_all ) ] );
+		wp_die();
+	}
+
+	/** Undoes the last deploy on up to BATCH zones. */
+	public function undo_deploy(): void {
+		check_ajax_referer( 'wmfc_nonce', 'nonce' );
+		$this->require_access();
+		$this->require_active_account();
+
+		$zone_ids = $this->posted_zone_ids();
+		if ( empty( $zone_ids ) || count( $zone_ids ) > WMFC_Deploy_Check::BATCH ) {
+			wp_send_json_error( [ 'message' => sprintf( 'Undo 1 to %d zones at a time.', WMFC_Deploy_Check::BATCH ) ] );
+			wp_die();
+		}
+		$force = '1' === sanitize_text_field( wp_unslash( $_POST['force'] ?? '' ) );
+		wp_send_json_success( [
+			'results'  => WMFC_Deploy_Check::undo( WMFC_Accounts::api(), $zone_ids, $force ),
+			'undoable' => WMFC_Deploy_Check::undoable(),
 		] );
 		wp_die();
 	}

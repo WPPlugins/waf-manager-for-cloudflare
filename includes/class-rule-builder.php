@@ -35,6 +35,26 @@ class WMFC_Rule_Builder {
 		'[CF WAF] Challenge VPN & wp-login'             => 'rule5',
 	];
 
+	/**
+	 * The rules as a plan that cannot skip some phases accepts them (Cloudflare
+	 * error 20120, for example on Free): Rule 1 without the Super Bot Fight
+	 * Mode phase. Deploy retries with these, and the zone check accepts them.
+	 */
+	public static function without_restricted_phases( array $rules ): array {
+		$restricted = [ 'http_request_firewall_custom', 'http_request_sbfm' ];
+		return array_map( static function ( array $rule ) use ( $restricted ) {
+			if ( ( $rule['action'] ?? '' ) === 'skip' && isset( $rule['action_parameters']['phases'] ) ) {
+				$phases = array_values( array_diff( (array) $rule['action_parameters']['phases'], $restricted ) );
+				if ( empty( $phases ) ) {
+					unset( $rule['action_parameters']['phases'] );
+				} else {
+					$rule['action_parameters']['phases'] = $phases;
+				}
+			}
+			return $rule;
+		}, $rules );
+	}
+
 	/** True for a rule this plugin created (current or earlier name). */
 	public static function is_plugin_rule( string $description ): bool {
 		return str_starts_with( $description, self::NAME_PREFIX );
